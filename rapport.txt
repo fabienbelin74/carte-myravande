@@ -1,2 +1,2 @@
-OK      image.png (image, 2026-12-02 estimée) : 819 identiques sur 830 comparées, 44 nouvelles, 816 confirmées, 12 modifiées, 15 non reconnues
+OK      image.png (image, 2026-12-02 estimée) : 3170 identiques sur 3189 comparées, 89 nouvelles, 3162 confirmées, 19 modifiées, 28 non reconnues
 Page mise à jour (1 capture(s) intégrée(s)).
