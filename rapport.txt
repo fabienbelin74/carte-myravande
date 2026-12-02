@@ -1,3 +1,2 @@
-OK      Map AurA.png (Map AurA, 2026-12-02 estimée) : 2606 identiques sur 2621 comparées, 15 nouvelles, 2604 confirmées, 14 modifiées, 24 non reconnues
-OK      carte Michael 28 nov.png (carte Michael 28 nov, 2026-12-02 estimée) : 1626 identiques sur 1648 comparées, 32 nouvelles, 1615 confirmées, 23 modifiées, 77 non reconnues
-Page mise à jour (2 capture(s) intégrée(s)).
+OK      image.png (image, 2026-12-02 estimée) : 819 identiques sur 830 comparées, 44 nouvelles, 816 confirmées, 12 modifiées, 15 non reconnues
+Page mise à jour (1 capture(s) intégrée(s)).
