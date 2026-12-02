@@ -211,10 +211,10 @@ function draw() {
     hexPath(cx, cy, R * 0.995);
     let fillc = null;
     if (mode === 'cells') {
-      fillc = c[4] ? palH[c[2]] : pal[c[2]];
+      fillc = pal[c[2]];   // brouillard de guerre / champs de vision ignorés : toutes les cases en couleur pleine
       ctx.fillStyle = rgb(fillc); ctx.fill();
       ctx.lineWidth = lw; ctx.strokeStyle = 'rgba(20,30,40,.35)'; ctx.stroke();
-      if (c[4] && hatchOn) {
+      if (false) {
         ctx.save(); ctx.clip();
         ctx.beginPath(); const st = R * 0.32;
         for (let o = -2 * R; o <= 2 * R; o += st) { ctx.moveTo(cx + o - R, cy + R); ctx.lineTo(cx + o + R, cy - R); }
@@ -307,7 +307,7 @@ function describe(c) {
   const rec = cellMap.get(key(c[0], c[1]));
   const head = c[0] + ';' + c[1];
   if (!rec) return { head, body: 'Case inconnue (aucune capture ne la montre)' };
-  let body = swatch(rec[2], rec[4]) + tname(rec[2]) + (rec[4] ? ' · hachurée' : '') + '<br>Source : ' + srcLabel(rec[3]);
+  let body = swatch(rec[2], false) + tname(rec[2]) + '<br>Source : ' + srcLabel(rec[3]);
   if (rec.length > 5) {
     const h = rec[5][rec[5].length - 1];
     body += '<br><span style="color:#ffb27a">Avant : ' + swatch(h[0], false) + tname(h[0]) + ' (' + srcLabel(h[1]) + ')</span>';
@@ -335,9 +335,9 @@ function updateInfo() {
 function legendHTML() {
   const cnt = D.terrains.map(() => [0, 0]); const sc = D.sources.map(() => 0);
   for (const c of D.cells) { cnt[c[2]][c[4] ? 1 : 0]++; sc[c[3]]++; }
-  let h = '<h2>Légende</h2><h3>Terrains</h3><table><tr><th></th><th>Terrain</th><th>Pleines</th><th>Hachurées</th></tr>';
-  D.terrains.forEach((t, i) => { h += '<tr><td>' + swatch(i, false) + swatch(i, true) + '</td><td>' + tname(i) + '</td><td>' + cnt[i][0] + '</td><td>' + cnt[i][1] + '</td></tr>'; });
-  h += '</table><p class="muted">Une case hachurée est un terrain connu mais affiché estompé dans la capture. Elle n\'est pas comptée comme un changement de terrain.</p>';
+  let h = '<h2>Légende</h2><h3>Terrains</h3><table><tr><th></th><th>Terrain</th><th>Cases</th></tr>';
+  D.terrains.forEach((t, i) => { h += '<tr><td>' + swatch(i, false) + '</td><td>' + tname(i) + '</td><td>' + (cnt[i][0] + cnt[i][1]) + '</td></tr>'; });
+  h += '</table><p class="muted">Le brouillard de guerre et les champs de vision des personnages sont ignorés : toutes les cases sont affichées en couleur pleine.</p>';
   if (D.icones && D.icones.length) {
     const ci = {}; D.icones.forEach(i => ci[i[2]] = (ci[i[2]] || 0) + 1);
     h += '<h3>Icônes</h3><table><tr><th>Type</th><th>Nombre</th></tr>' + Object.keys(ICO_NOM).map(k => '<tr><td>' + ICO_NOM[k] + '</td><td>' + (ci[k] || 0) + '</td></tr>').join('') + '</table>';
