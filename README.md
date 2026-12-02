@@ -10,7 +10,7 @@ Une page web où l'on survole les cases pour voir leur numéro. Chacun peut la m
 4. Cliquez sur **Add file → Upload files**, glissez l'image, puis cliquez sur **Commit changes** (bouton vert).
 5. Attendez 2 à 3 minutes, puis rechargez la page de la carte (Ctrl+F5).
 
-Si la capture n'a pas pu être recalée (image trop zoomée, trop peu de carte visible), elle est déplacée dans `captures/refusees` et la carte reste inchangée. Le détail est dans l'onglet **Actions** du dépôt (dernière ligne, rubrique « Rapport »).
+Si la capture n'a pas pu être recalée (image trop zoomée, trop peu de carte visible), elle est déplacée dans `captures/refusees` et la carte reste inchangée. Le détail est dans l'onglet **Actions** du dépôt : cliquez sur la dernière ligne, puis sur « maj », et lisez la rubrique « Rapport ».
 
 En cas de désaccord entre deux captures, la plus récente l'emporte et l'ancienne valeur est gardée dans l'historique de la case (case entourée d'orange avec « Changements »).
 
@@ -23,6 +23,14 @@ En cas de désaccord entre deux captures, la plus récente l'emporte et l'ancien
 5. **Settings → Actions → General** : dans « Workflow permissions », cochez **Read and write permissions**, puis **Save**.
 6. **Settings → Collaborators → Add people** : invitez les membres du groupe (ils doivent avoir un compte GitHub gratuit). C'est gratuit et sans limite de nombre.
 7. Test : déposez une capture dans `captures/nouvelles` comme décrit plus haut.
+
+## Noms des zones
+
+Les noms affichés sur la carte sont dans le fichier `captures/nouvelles/noms-des-zones.txt`, une ligne par zone : `Nom = x;y` (x;y est la case au centre du nom). Pour ajouter ou corriger un nom : ouvrez ce fichier sur GitHub, cliquez sur le crayon, modifiez, puis **Commit changes**. La carte se met à jour toute seule en 2 à 3 minutes. Ne déplacez pas et ne renommez pas ce fichier.
+
+## Icônes
+
+Les bivouacs, coffres, coffres scellés et coffres ouverts sont lus automatiquement sur chaque capture. Pour qu'une icône soit bien lue, la capture doit être assez zoomée (hexagones d'au moins 15 pixels de haut). Une capture plus récente remplace les icônes des cases qu'elle montre bien. Les icônes cachées sous un nom de zone ne sont pas lues.
 
 ## Tunnels et liaisons
 

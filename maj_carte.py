@@ -483,6 +483,72 @@ def paste_mosaic(dep, warped, won):
 
 
 # ---------------------------------------------------------------- programme principal
+# ---------------------------------------------------------------- icônes (bivouacs, coffres)
+ECHELLE_REF_ICONES = 0.7744      # échelle (monde/capture) de la capture sur laquelle les seuils ont été réglés
+NOMS_ICONES = {'bivouac': 'Bivouac', 'coffre': 'Coffre', 'coffre_scelle': 'Coffre scellé', 'coffre_ouvert': 'Coffre ouvert'}
+
+
+def classer_icone(patch_bgr):
+    """patch centré sur une case -> 'bivouac' | 'coffre' | 'coffre_scelle' | 'coffre_ouvert' | None"""
+    hsv = cv2.cvtColor(patch_bgr, cv2.COLOR_BGR2HSV).reshape(-1, 3)
+    h, sat, v = hsv[:, 0].astype(int), hsv[:, 1].astype(int), hsv[:, 2].astype(int)
+    orange = ((h >= 8) & (h <= 22) & (sat > 170) & (v > 200)).sum()
+    gold = ((h >= 18) & (h <= 32) & (sat > 150) & (v > 200)).sum()
+    purple = ((h >= 120) & (h <= 150) & (sat > 60) & (v < 130)).sum()
+    brown = ((h >= 8) & (h <= 20) & (sat > 110) & (sat < 230) & (v > 100) & (v < 200)).sum()
+    if orange >= 15:
+        return 'bivouac'
+    if purple >= 40:
+        return 'coffre_scelle' if gold >= 1 else 'coffre_ouvert'
+    if brown >= 25:
+        return 'coffre'
+    return None
+
+
+def lire_icones(dep, img, s, a, b, ui, src_idx, log):
+    """Lit les icônes sur la capture et met à jour dep.j['icones'] (la capture la plus récente l'emporte)."""
+    f = s / ECHELLE_REF_ICONES
+    if f > 1.9:
+        log['icones'] = 'non lues (capture trop peu zoomée)'
+        return
+    ic = cv2.resize(img, None, fx=f, fy=f, interpolation=cv2.INTER_CUBIC if f > 1 else cv2.INTER_AREA)
+    H, W = ic.shape[:2]
+    r, marge = 7, 12
+    stock = {(e[0], e[1]): e for e in dep.j.get('icones', [])}
+    labels = dep.j.get('labels', [])
+    cnt = {'nouvelles': 0, 'confirmees': 0, 'modifiees': 0, 'retirees': 0}
+
+    def sous_etiquette(x, y):
+        return any(abs(y - l['y']) <= 1.6 and abs(x - l['x']) <= 0.25 * len(l['t']) + 1.2 for l in labels)
+
+    for (x, y) in list(dep.cells):
+        X, Y = dep.center(x, y)
+        u, v = (X - a - dep.mx0) / s, (Y - b - dep.my0) / s
+        uc, vc = u * f, v * f
+        if not (marge <= uc < W - marge and marge <= vc < H - marge):
+            continue
+        iu, iv = int(round(u)), int(round(v))
+        if 0 <= iv < ui.shape[0] and 0 <= iu < ui.shape[1] and ui[iv, iu]:
+            continue
+        if sous_etiquette(x, y):
+            continue
+        t = classer_icone(ic[int(round(vc)) - r:int(round(vc)) + r + 1, int(round(uc)) - r:int(round(uc)) + r + 1])
+        old = stock.get((x, y))
+        if t:
+            if old is None:
+                cnt['nouvelles'] += 1
+            elif old[2] == t:
+                cnt['confirmees'] += 1
+            else:
+                cnt['modifiees'] += 1
+            stock[(x, y)] = [x, y, t, src_idx]
+        elif old is not None and f <= 1.3:
+            del stock[(x, y)]
+            cnt['retirees'] += 1
+    dep.j['icones'] = sorted(stock.values())
+    log['icones'] = cnt
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--depot', required=True)
@@ -534,6 +600,7 @@ def main():
     log['cases_lues'] = len(obs)
     won = merge(dep, obs, src_idx, log)
     paste_mosaic(dep, warped, won)
+    lire_icones(dep, img, s, a, b, ui, src_idx, log)
 
     # étiquettes : position px dans la capture -> coordonnées de case
     for e in args.etiquette:
