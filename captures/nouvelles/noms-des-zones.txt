@@ -1,0 +1,28 @@
+# Noms des zones affichés sur la carte. Une ligne par zone :  Nom = x;y
+# (x;y = numéro de la case au centre du nom). Modifiez ce fichier sur GitHub : la carte se met à jour toute seule.
+# Les lignes qui commencent par # sont ignorées. Ne renommez pas ce fichier et laissez-le dans ce dossier.
+
+Prairie du Rien = -23.0;-30.9
+Bois Sansoif = -40.9;21.0
+Douche d'Or = 4.0;26.0
+Forêt des Golems = 19.0;14.9
+Quartier Golem = 37.0;29.0
+Monts de Vénus = 17.0;-37.1
+Plaine Oragie = 21.1;-27.0
+Cimetière Bovin = 41.2;-32.9
+Petit Bois = 29.0;-20.9
+Coulée sur Grand Bronze = 2.0;-20.0
+Île du Pré aux Puces = -18.6;-58.0
+Île de l'Appui de Zhobe = 13.4;-55.9
+Champs du Repos = 34.0;-2.0
+Plage des Trolls = -19.0;-12.9
+Forêt à Béton = -27.0;3.0
+Cuvette Enchantée = 6.0;-8.0
+Plage des Golems = 40.0;6.0
+Lac Rymal = -6;-28
+Queue du Chat = -46;2
+Massif Hylice = -8;2
+Pinte du Rat = -2;10
+Rivière de Glace = -19;15
+Linceul de Santa Claus = -28;32
+Pâturage Verdoyant = 18;34

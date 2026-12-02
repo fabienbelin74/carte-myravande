@@ -54,6 +54,8 @@
   </span>
   <label class="chk"><input type="checkbox" id="chg"> Changements</label>
   <label class="chk"><input type="checkbox" id="lnk" checked> Tunnels</label>
+  <label class="chk"><input type="checkbox" id="ico" checked> Icônes</label>
+  <label class="chk">Texte <select id="txt"><option value="num">numéros</option><option value="ter">terrains</option><option value="non">aucun</option></select></label>
   <form id="go" autocomplete="off">
     <input id="q" type="text" placeholder="ex. 5;27" aria-label="Numéro de case">
     <button class="btn" type="submit">Aller</button>
@@ -76,7 +78,9 @@ const SRC_COLORS = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#0aa
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const tip = document.getElementById('tip'), info = document.getElementById('info'), msg = document.getElementById('msg'), panel = document.getElementById('panel');
 let D = null, L = null, img = null, imgOk = false;
-let mode = 'cells', showChg = false, showLnk = true;
+let mode = 'cells', showChg = false, showLnk = true, showIco = true, txtMode = 'num';
+const ICO_NOM = { bivouac: 'Bivouac', coffre: 'Coffre', coffre_scelle: 'Coffre scellé', coffre_ouvert: 'Coffre ouvert' };
+const iconMap = new Map();
 let view = { k: 1, tx: 0, ty: 0 };
 let hover = null, pinned = null, dpr = 1;
 let pal = [], palH = [];
@@ -98,6 +102,7 @@ async function init() {
   pal = D.terrains.map(t => t.rgb);
   palH = pal.map(p => p.map((v, i) => (1 - A) * v + A * C[i]));
   for (const c of D.cells) cellMap.set(key(c[0], c[1]), c);
+  for (const i of (D.icones || [])) iconMap.set(key(i[0], i[1]), i[2]);
   img = new Image(); img.onload = () => { imgOk = true; draw(); }; img.onerror = () => { imgOk = false; };
   img.src = 'capture.jpg';
   resize(); fit(); bind();
@@ -144,6 +149,35 @@ function hexPath(cx, cy, R) {
 }
 const lum = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
 
+function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function drawIcon(type, cx, cy, u) {
+  const lw = Math.max(u * 0.14, 0.4 / view.k);
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineWidth = lw;
+  if (type === 'bivouac') {
+    ctx.beginPath(); ctx.arc(cx, cy, u * 1.02, 0, 6.2832); ctx.fillStyle = 'rgba(46,56,66,.92)'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx, cy - u * 0.85); ctx.bezierCurveTo(cx + u * 0.15, cy - u * 0.4, cx + u * 0.7, cy - u * 0.2, cx + u * 0.55, cy + u * 0.35);
+    ctx.bezierCurveTo(cx + u * 0.45, cy + u * 0.75, cx - u * 0.45, cy + u * 0.75, cx - u * 0.55, cy + u * 0.35);
+    ctx.bezierCurveTo(cx - u * 0.65, cy - u * 0.1, cx - u * 0.15, cy - u * 0.3, cx, cy - u * 0.85); ctx.closePath();
+    ctx.fillStyle = '#f08a1c'; ctx.fill(); ctx.strokeStyle = '#7a3a05'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy - u * 0.15); ctx.bezierCurveTo(cx + u * 0.3, cy + u * 0.1, cx + u * 0.28, cy + u * 0.5, cx, cy + u * 0.55);
+    ctx.bezierCurveTo(cx - u * 0.28, cy + u * 0.5, cx - u * 0.3, cy + u * 0.1, cx, cy - u * 0.15); ctx.fillStyle = '#ffd24a'; ctx.fill();
+  } else {
+    const purple = type !== 'coffre', body = purple ? '#4a3566' : '#a8672a', edge = purple ? '#241838' : '#5a3412';
+    const w = u * 1.5, h = u * 0.95, x = cx - w / 2, y = cy - h / 2 + u * 0.15;
+    if (type === 'coffre_ouvert') {
+      rrect(x, y + h * 0.1, w, h * 0.9, u * 0.12); ctx.fillStyle = body; ctx.fill(); ctx.strokeStyle = edge; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y + h * 0.1); ctx.lineTo(x + w * 0.1, y - h * 0.55); ctx.lineTo(x + w * 0.9, y - h * 0.55); ctx.lineTo(x + w, y + h * 0.1); ctx.closePath();
+      ctx.fillStyle = body; ctx.fill(); ctx.stroke();
+    } else {
+      rrect(x, y, w, h, u * 0.18); ctx.fillStyle = body; ctx.fill(); ctx.strokeStyle = edge; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y + h * 0.38); ctx.lineTo(x + w, y + h * 0.38); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, y + h * 0.38, u * 0.17, 0, 6.2832); ctx.fillStyle = '#ffd24a'; ctx.fill(); ctx.lineWidth = lw * 0.6; ctx.stroke();
+      if (type === 'coffre_scelle') { ctx.lineWidth = lw * 1.1; ctx.strokeStyle = '#ffd24a'; ctx.beginPath(); ctx.moveTo(cx - w * 0.28, y); ctx.lineTo(cx - w * 0.28, y + h); ctx.moveTo(cx + w * 0.28, y); ctx.lineTo(cx + w * 0.28, y + h); ctx.stroke(); }
+    }
+  }
+  ctx.restore();
+}
+
 function draw() {
   if (!D) return;
   const W = cv.width, H = cv.height;
@@ -181,11 +215,19 @@ function draw() {
     if (showChg && c.length > 5) {
       hexPath(cx, cy, R * 0.9); ctx.lineWidth = Math.max(2.2 / view.k, 0.5); ctx.strokeStyle = '#ff6a00'; ctx.stroke();
     }
-    if (big && mode !== 'img') {
+    if (big && mode !== 'img' && txtMode !== 'non') {
       const dark = fillc ? lum(fillc) < 120 : false;
       ctx.fillStyle = (mode === 'both') ? 'rgba(255,255,255,.9)' : (dark ? 'rgba(255,255,255,.88)' : 'rgba(0,0,0,.62)');
       ctx.font = (R * 0.36) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(c[0] + ';' + c[1], cx, cy);
+      if (txtMode === 'num') ctx.fillText(c[0] + ';' + c[1], cx, cy);
+      else if (txtMode === 'ter' && view.k * R > 20) { ctx.font = (R * 0.3) + 'px system-ui,sans-serif'; ctx.fillText(tname(c[2]).replace(/ \(.*$/, ''), cx, cy + R * 0.55); }
+    }
+  }
+  if (showIco && mode !== 'img' && D.icones && view.k * R > 6) {
+    for (const ic of D.icones) {
+      const [cx, cy] = cellCenter(ic[0], ic[1]);
+      if (cx < wx0 - R || cx > wx1 + R || cy < wy0 - R || cy > wy1 + R) continue;
+      drawIcon(ic[2], cx, cy, R * 0.62);
     }
   }
   if (mode !== 'img') {
@@ -233,6 +275,8 @@ function describe(c) {
     const h = rec[5][rec[5].length - 1];
     body += '<br><span style="color:#ffb27a">Avant : ' + swatch(h[0], false) + tname(h[0]) + ' (' + srcLabel(h[1]) + ')</span>';
   }
+  const icn = iconMap.get(key(c[0], c[1]));
+  if (icn) body += '<br><b>' + ICO_NOM[icn] + '</b>';
   const ln = (D.liens || []).filter(l => (l.a[0] === c[0] && l.a[1] === c[1]) || (l.b[0] === c[0] && l.b[1] === c[1]));
   for (const l of ln) {
     const o = (l.a[0] === c[0] && l.a[1] === c[1]) ? l.b : l.a;
@@ -252,6 +296,10 @@ function legendHTML() {
   let h = '<h2>Légende</h2><h3>Terrains</h3><table><tr><th></th><th>Terrain</th><th>Pleines</th><th>Hachurées</th></tr>';
   D.terrains.forEach((t, i) => { h += '<tr><td>' + swatch(i, false) + swatch(i, true) + '</td><td>' + tname(i) + '</td><td>' + cnt[i][0] + '</td><td>' + cnt[i][1] + '</td></tr>'; });
   h += '</table><p class="muted">Une case hachurée est un terrain connu mais affiché estompé dans la capture. Elle n\'est pas comptée comme un changement de terrain.</p>';
+  if (D.icones && D.icones.length) {
+    const ci = {}; D.icones.forEach(i => ci[i[2]] = (ci[i[2]] || 0) + 1);
+    h += '<h3>Icônes</h3><table><tr><th>Type</th><th>Nombre</th></tr>' + Object.keys(ICO_NOM).map(k => '<tr><td>' + ICO_NOM[k] + '</td><td>' + (ci[k] || 0) + '</td></tr>').join('') + '</table>';
+  }
   if (D.liens && D.liens.length) {
     h += '<h3>Liens (' + D.liens.length + ')</h3><table><tr><th>Type</th><th>De</th><th>Vers</th></tr>';
     D.liens.forEach(l => { h += '<tr><td>' + (l.type === 'tunnel' ? 'Tunnel' : 'Tirets') + '</td><td>' + l.a.join(';') + '</td><td>' + l.b.join(';') + (l.approx ? ' ?' : '') + '</td></tr>'; });
@@ -324,6 +372,8 @@ function bind() {
       msg.textContent = (!imgOk && n >= 2) ? 'Image de capture non chargée.' : ''; draw();
     };
   });
+  document.getElementById('ico').onchange = e => { showIco = e.target.checked; draw(); };
+  document.getElementById('txt').onchange = e => { txtMode = e.target.value; draw(); };
   document.getElementById('lnk').onchange = e => { showLnk = e.target.checked; draw(); };
   document.getElementById('chg').onchange = e => { showChg = e.target.checked; draw(); };
   document.getElementById('b-leg').onclick = () => setPanel('leg');
