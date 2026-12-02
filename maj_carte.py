@@ -485,12 +485,15 @@ def paste_mosaic(dep, warped, won):
 # ---------------------------------------------------------------- programme principal
 # ---------------------------------------------------------------- icônes (bivouacs, coffres)
 ECHELLE_REF_ICONES = 0.7744      # échelle (monde/capture) de la capture sur laquelle les seuils ont été réglés
-NOMS_ICONES = {'bivouac': 'Bivouac', 'coffre': 'Coffre', 'coffre_scelle': 'Coffre scellé', 'coffre_ouvert': 'Coffre ouvert'}
+NOMS_ICONES = {'bivouac': 'Bivouac', 'caverne': 'Entrée de caverne', 'coffre': 'Coffre', 'coffre_scelle': 'Coffre scellé', 'coffre_ouvert': 'Coffre ouvert'}
 
 
 def classer_icone(patch_bgr):
-    """patch centré sur une case -> 'bivouac' | 'coffre' | 'coffre_scelle' | 'coffre_ouvert' | None"""
-    hsv = cv2.cvtColor(patch_bgr, cv2.COLOR_BGR2HSV).reshape(-1, 3)
+    """patch (25x25, centré sur une case, échelle de référence) ->
+    'bivouac' | 'coffre' | 'coffre_scelle' | 'coffre_ouvert' | 'caverne' | None"""
+    c0 = patch_bgr.shape[0] // 2
+    centre = patch_bgr[c0 - 7:c0 + 8, c0 - 7:c0 + 8]
+    hsv = cv2.cvtColor(centre, cv2.COLOR_BGR2HSV).reshape(-1, 3)
     h, sat, v = hsv[:, 0].astype(int), hsv[:, 1].astype(int), hsv[:, 2].astype(int)
     orange = ((h >= 8) & (h <= 22) & (sat > 170) & (v > 200)).sum()
     gold = ((h >= 18) & (h <= 32) & (sat > 150) & (v > 200)).sum()
@@ -502,6 +505,14 @@ def classer_icone(patch_bgr):
         return 'coffre_scelle' if gold >= 1 else 'coffre_ouvert'
     if brown >= 25:
         return 'coffre'
+    # entrée de caverne : échelle claire sur une case gris sombre (fond neutre, un peu moins rouge que les barrières)
+    n = patch_bgr.shape[0]
+    yy, xx = np.mgrid[:n, :n]
+    rr = np.hypot(xx - c0, yy - c0)
+    ann = np.median(patch_bgr[(rr > 7.5) & (rr < 10.5)], axis=0)[::-1]       # RGB
+    cen = cv2.cvtColor(patch_bgr[rr <= 6].reshape(-1, 1, 3), cv2.COLOR_BGR2GRAY).reshape(-1)
+    if (ann.max() - ann.min() <= 16 and abs(ann[0] - ann[1]) <= 8 and 60 <= ann.mean() <= 92 and 30 <= cen.mean() <= 70):
+        return 'caverne'
     return None
 
 
@@ -513,7 +524,7 @@ def lire_icones(dep, img, s, a, b, ui, src_idx, log):
         return
     ic = cv2.resize(img, None, fx=f, fy=f, interpolation=cv2.INTER_CUBIC if f > 1 else cv2.INTER_AREA)
     H, W = ic.shape[:2]
-    r, marge = 7, 12
+    r, marge = 12, 14
     stock = {(e[0], e[1]): e for e in dep.j.get('icones', [])}
     labels = dep.j.get('labels', [])
     cnt = {'nouvelles': 0, 'confirmees': 0, 'modifiees': 0, 'retirees': 0}
@@ -546,6 +557,12 @@ def lire_icones(dep, img, s, a, b, ui, src_idx, log):
             del stock[(x, y)]
             cnt['retirees'] += 1
     dep.j['icones'] = sorted(stock.values())
+    # les bivouacs et les entrées de caverne sont posés sur une « case sombre » (terrain 8) : on évite de les prendre pour des barrières
+    for (x, y), e in stock.items():
+        c = dep.cells.get((x, y))
+        if c is not None and e[2] in ('bivouac', 'caverne') and c[2] != 8:
+            c[2], c[4] = 8, 0
+            del c[5:]
     log['icones'] = cnt
 
 
@@ -564,27 +581,44 @@ def main():
     img = read_bgr(args.image)
     log = {'image': os.path.basename(args.image), 'nom': args.nom, 'date': args.date, 'taille': list(img.shape[1::-1])}
     h, nwin, ntot = estimate_hex_height(img)
-    s0 = dep.h_ref / h
-    log.update({'hex_hauteur_px': round(h, 2), 'echelle_initiale': round(s0, 4), 'fenetres_grille': '%d/%d' % (nwin, ntot)})
-
     ui = ui_mask(img)
-    new_s = cv2.resize(img, None, fx=s0, fy=s0, interpolation=cv2.INTER_AREA if s0 < 1 else cv2.INTER_CUBIC)
-    ui_s = cv2.resize(ui.astype(np.uint8), (new_s.shape[1], new_s.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
-    land_s = land_core(new_s, ~ui_s)
-    land0 = cv2.resize(land_s.astype(np.uint8), (img.shape[1], img.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
-    # grille propre à la capture, puis décalage entier de cases
-    sy_i, ox_i, oy_i, contrast = fit_lattice(new_s, land_s, dep.sy, log)
-    cells_img = image_cells(new_s, land_s, sy_i, ox_i, oy_i)
-    log['cases_image'] = len(cells_img)
-    s_ws = dep.sy / sy_i                      # new_s -> monde
-    best, second = match_offset(dep, cells_img, log)
-    dxc, dyc = best[2], best[3]
-    a_s = dep.ox + dep.sx * dxc - s_ws * ox_i - dep.mx0
-    b_s = dep.oy + dep.sy * dyc - s_ws * oy_i - dep.my0
-    s = s0 * s_ws; a = a_s; b = b_s
-    n, agree, dmean = pixel_agreement(dep, img, land0, s, a, b)
-    log.update({'echelle_finale': round(s, 5), 'pixels_en_commun': n, 'part_concordante': round(agree, 3)})
-    part = best[0] / max(best[1], 1)
+    meilleur = None
+    # l'estimation de la taille des hexagones peut être un sous-multiple de la vraie taille (capture très zoomée) :
+    # on essaie donc plusieurs multiples et on garde le premier recalage convaincant
+    for mult in (1, 2, 3, 0.5, 1.5, 4):
+        lg = dict(log)
+        s0 = dep.h_ref / (h * mult)
+        lg.update({'hex_hauteur_px': round(h * mult, 2), 'echelle_initiale': round(s0, 4), 'fenetres_grille': '%d/%d' % (nwin, ntot)})
+        new_s = cv2.resize(img, None, fx=s0, fy=s0, interpolation=cv2.INTER_AREA if s0 < 1 else cv2.INTER_CUBIC)
+        ui_s = cv2.resize(ui.astype(np.uint8), (new_s.shape[1], new_s.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
+        land_s = land_core(new_s, ~ui_s)
+        land0 = cv2.resize(land_s.astype(np.uint8), (img.shape[1], img.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
+        try:
+            sy_i, ox_i, oy_i, contrast = fit_lattice(new_s, land_s, dep.sy, lg)
+            cells_img = image_cells(new_s, land_s, sy_i, ox_i, oy_i)
+            lg['cases_image'] = len(cells_img)
+            s_ws = dep.sy / sy_i                      # new_s -> monde
+            best, second = match_offset(dep, cells_img, lg)
+        except SystemExit:
+            continue
+        except Exception:
+            continue
+        dxc, dyc = best[2], best[3]
+        a_s = dep.ox + dep.sx * dxc - s_ws * ox_i - dep.mx0
+        b_s = dep.oy + dep.sy * dyc - s_ws * oy_i - dep.my0
+        s = s0 * s_ws; a = a_s; b = b_s
+        n, agree, dmean = pixel_agreement(dep, img, land0, s, a, b)
+        lg.update({'echelle_finale': round(s, 5), 'pixels_en_commun': n, 'part_concordante': round(agree, 3)})
+        part = best[0] / max(best[1], 1)
+        ok = not (best[1] < 120 or part < 0.6 or best[0] < 1.25 * max(second[0], 1))
+        if meilleur is None or part > meilleur[0]:
+            meilleur = (part, lg, (s, a, b, land0, best, second, agree))
+        if ok:
+            break
+    if meilleur is None:
+        raise SystemExit("recalage impossible : grille non reconnue")
+    part, lg, (s, a, b, land0, best, second, agree) = meilleur
+    log.clear(); log.update(lg)
     if best[1] < 120 or part < 0.6 or best[0] < 1.25 * max(second[0], 1):
         log['statut'] = 'REFUSE'
         print(json.dumps(log, ensure_ascii=False, indent=1, default=_jd))

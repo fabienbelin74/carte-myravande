@@ -1,0 +1,19 @@
+# Notes sur les cases (clés, parchemins, contenu des coffres...). Une ligne par note, colonnes séparées par « | » :
+#   Emplacement | Objet | Utilité | Statut | Commentaire | Trouvé par | Date
+# L'emplacement est un numéro de case (x;y), éventuellement suivi d'un texte. Il peut rester vide.
+# Pour ajouter une note : ouvrez ce fichier sur GitHub, cliquez sur le crayon, ajoutez une ligne, puis Commit changes.
+# Les lignes qui commencent par # sont ignorées. Ne renommez pas ce fichier et laissez-le dans ce dossier.
+
+14;34 (emplacement incertain) | Clé de la Caverne Golem Forever | Ouvre la Caverne Golem Forever | | | Kubrick (AurA) | 09/11
+ | Clé du Coffre Golem Forever | Ouvre le Coffre Golem Forever | Ouvert : go ! | Perso sup avec 400 thunes ! | Kubrick (AurA) | 09/11
+-18;-40 | Clé du Carrefour Mystique | Ouvre le Carrefour Mystique | | | Kubrick (AurA) | 12/11
+17;11 | Parchemin : emplacement de la Caverne Golem Forever | | | Perso sup avec 400 thunes ! | Kubrick (AurA) | 09/11
+-3;-41 | Parchemin : emplacement de la Caverne du Porc Velu | | Faut trouver la clé | | Noren (Olaf) | 19/11
+-17;-3 (coffre dans la caverne du dromadaire mystique) | Parole du druide Animus : « La pierre reconnait les âmes, pas les corps. Trois âmes, trois dalles » | ??? | | | Noren (Olaf) | 23/11
+-14;-12 | Parchemin : emplacement de la Caverne du Porc Velu | | Faut trouver la clé | | JC Dusse (AurA) | 
+46;-16 | Déliquant | ??? | | | OberDidonc (Obergin) | 27/11
+
+# Objets de collection
+44;-38 | Gégé Pénalty | Objet de collection | | | |
+45;39 | Gloria Paillettes | Objet de collection | | | |
+-2;28 | Jo Banjo | Objet de collection | | | |

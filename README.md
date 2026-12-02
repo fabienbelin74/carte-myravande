@@ -28,9 +28,15 @@ En cas de désaccord entre deux captures, la plus récente l'emporte et l'ancien
 
 Les noms affichés sur la carte sont dans le fichier `captures/nouvelles/noms-des-zones.txt`, une ligne par zone : `Nom = x;y` (x;y est la case au centre du nom). Pour ajouter ou corriger un nom : ouvrez ce fichier sur GitHub, cliquez sur le crayon, modifiez, puis **Commit changes**. La carte se met à jour toute seule en 2 à 3 minutes. Ne déplacez pas et ne renommez pas ce fichier.
 
+## Notes sur les cases (clés, parchemins, contenu des coffres)
+
+Elles sont dans le fichier `captures/nouvelles/notes-des-cases.txt`, une ligne par note, colonnes séparées par « | » :
+`Emplacement | Objet | Utilité | Statut | Commentaire | Trouvé par | Date`
+L'emplacement est un numéro de case (par exemple `17;11`) et peut rester vide. Pour ajouter une note : ouvrez le fichier sur GitHub, cliquez sur le crayon, ajoutez une ligne, puis **Commit changes**. Sur la carte, une pastille jaune « ! » marque la case, et le bouton **Notes** liste tout.
+
 ## Icônes
 
-Les bivouacs, coffres, coffres scellés et coffres ouverts sont lus automatiquement sur chaque capture. Pour qu'une icône soit bien lue, la capture doit être assez zoomée (hexagones d'au moins 15 pixels de haut). Une capture plus récente remplace les icônes des cases qu'elle montre bien. Les icônes cachées sous un nom de zone ne sont pas lues.
+Les bivouacs, entrées de caverne, coffres, coffres scellés et coffres ouverts sont lus automatiquement sur chaque capture. Pour qu'une icône soit bien lue, la capture doit être assez zoomée (hexagones d'au moins 15 pixels de haut). Une capture plus récente remplace les icônes des cases qu'elle montre bien. Les icônes cachées sous un nom de zone ne sont pas lues.
 
 ## Tunnels et liaisons
 
@@ -56,3 +62,16 @@ Les tunnels (pointillés) et les liaisons en tirets sont enregistrés dans `cart
 - `maj_carte.py` : lit une capture et la fusionne dans `carte/`.
 - `traiter_images.py` : traite les images de `captures/nouvelles`, puis régénère `docs/`.
 - `.github/workflows/maj-carte.yml` : lance le traitement à chaque dépôt d'image.
+
+
+## Les grottes
+
+Chaque grotte est une image affichée en grand quand on clique sur « Grottes » (ou sur « voir la grotte » depuis sa case d'entrée, marquée d'un rond bleu « G »).
+
+1. Déposez l'image de la grotte dans le dossier `captures/nouvelles/grottes/` (Add file, Upload files).
+2. Ouvrez `captures/nouvelles/liste-des-grottes.txt` (crayon) et ajoutez une ligne : `Nom | x;y de l'entrée | nom-du-fichier.png | commentaire`.
+3. Commit changes : la page se met à jour toute seule en une minute environ.
+
+## Objets de collection
+
+Ils sont dans `captures/nouvelles/notes-des-cases.txt`, comme les autres notes.

@@ -60,8 +60,96 @@ def appliquer_zones():
     return True
 
 
+def appliquer_notes():
+    """Lit captures/nouvelles/notes-des-cases.txt (Emplacement | Objet | Utilité | Statut | Commentaire | Trouvé par | Date)
+    et les range dans carte.json. Renvoie True si quelque chose a changé."""
+    f = os.path.join(NOUV, 'notes-des-cases.txt')
+    if not os.path.exists(f):
+        return False
+    notes = []
+    for ligne in open(f, encoding='utf-8'):
+        ligne = ligne.strip()
+        if not ligne or ligne.startswith('#'):
+            continue
+        champs = [c.strip() for c in ligne.split('|')]
+        if len(champs) < 2:
+            print('Ligne ignorée dans notes-des-cases.txt (séparez les colonnes par « | ») :', ligne)
+            continue
+        champs += [''] * (7 - len(champs))
+        emp, objet, util, statut, comm, par, date = champs[:7]
+        m = re.search(r'(-?\d+)\s*;\s*(-?\d+)', emp)
+        x = y = None
+        if m:
+            x, y = int(m.group(1)), int(m.group(2))
+            reste = (emp[:m.start()] + emp[m.end():]).strip(' ()')
+            if reste:
+                comm = (reste + ' — ' + comm) if comm else reste
+            if (x + y) % 2:
+                print('Numéro de case impossible (x+y doit être pair) :', ligne)
+                x = y = None
+        elif emp:
+            comm = (emp + ' — ' + comm) if comm else emp
+        notes.append({'x': x, 'y': y, 'objet': objet, 'utilite': util, 'statut': statut, 'commentaire': comm, 'par': par, 'date': date})
+    p = os.path.join(DEPOT, 'carte.json')
+    j = json.load(open(p, encoding='utf-8'))
+    if j.get('notes') == notes:
+        return False
+    j['notes'] = notes
+    json.dump(j, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('Notes des cases mises à jour : %d notes.' % len(notes))
+    return True
+
+
+def appliquer_grottes():
+    """Lit captures/nouvelles/liste-des-grottes.txt (Nom | Entrée x;y | Fichier image | Commentaire), copie les images
+    de captures/nouvelles/grottes/ vers docs/grottes/ et range la liste dans carte.json. Renvoie True si quelque chose a changé."""
+    f = os.path.join(NOUV, 'liste-des-grottes.txt')
+    if not os.path.exists(f):
+        return False
+    dossier = os.path.join(NOUV, 'grottes')
+    out = os.path.join(SITE, 'grottes')
+    os.makedirs(out, exist_ok=True)
+    grottes = []
+    for ligne in open(f, encoding='utf-8'):
+        ligne = ligne.strip()
+        if not ligne or ligne.startswith('#'):
+            continue
+        ch = [c.strip() for c in ligne.split('|')]
+        ch += [''] * (4 - len(ch))
+        nom, emp, fic, comm = ch[:4]
+        m = re.search(r'(-?\d+)\s*;\s*(-?\d+)', emp)
+        if not nom or not fic:
+            print('Ligne ignorée dans liste-des-grottes.txt :', ligne)
+            continue
+        src = os.path.join(dossier, fic)
+        if not os.path.exists(src):
+            print('Image introuvable pour la grotte « %s » : %s (à déposer dans captures/nouvelles/grottes/)' % (nom, fic))
+            continue
+        im = Image.open(src).convert('RGB')
+        if max(im.size) > 1600:
+            k = 1600 / max(im.size)
+            im = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)
+        nomf = re.sub(r'[^A-Za-z0-9_-]+', '-', os.path.splitext(fic)[0]).strip('-') + '.jpg'
+        im.save(os.path.join(out, nomf), quality=88)
+        e = (int(m.group(1)), int(m.group(2))) if m else None
+        if e and (e[0] + e[1]) % 2:
+            print('Numéro de case impossible (x+y doit être pair) :', ligne)
+            e = None
+        grottes.append({'nom': nom, 'entree': list(e) if e else None, 'image': 'grottes/' + nomf, 'commentaire': comm})
+    p = os.path.join(DEPOT, 'carte.json')
+    j = json.load(open(p, encoding='utf-8'))
+    if j.get('grottes') == grottes:
+        return False
+    j['grottes'] = grottes
+    json.dump(j, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('Grottes mises à jour : %d grottes.' % len(grottes))
+    return True
+
+
 def main():
     zones = appliquer_zones()
+    zones = appliquer_notes() or zones
+    zones = appliquer_grottes() or zones
     imgs = sorted(f for f in os.listdir(NOUV) if f.lower().endswith(EXT))
     if not imgs:
         if zones:

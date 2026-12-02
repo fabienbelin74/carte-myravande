@@ -32,6 +32,12 @@
   #zoombtns { position:fixed; right:12px; bottom:12px; z-index:5; display:flex; flex-direction:column; gap:6px; }
   #zoombtns .btn { width:36px; height:36px; padding:0; font-size:18px; }
   #panel { position:fixed; top:54px; right:12px; bottom:64px; width:min(360px,92vw); z-index:5; background:#fffffff2; border:1px solid var(--line); border-radius:12px; padding:12px 14px; overflow:auto; display:none; font-size:13px; }
+  #cave { position:fixed; inset:0; z-index:20; background:#0009; display:flex; align-items:center; justify-content:center; padding:12px; }
+  #cave .cbox { position:relative; background:#fff; border-radius:12px; padding:14px 16px; max-width:min(96vw,1000px); max-height:94vh; overflow:auto; }
+  #cave h2 { margin:0 28px 4px 0; font-size:16px; }
+  #cave img { display:block; max-width:100%; max-height:70vh; margin:8px auto 0; border-radius:8px; background:#0b0b0e; }
+  #cave .cclose { position:absolute; top:8px; right:8px; padding:2px 8px; }
+  #cave p { margin:4px 0; font-size:13px; }
   #panel h2 { font-size:14px; margin:0 0 8px; }
   #panel h3 { font-size:12px; margin:14px 0 6px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
   #panel table { border-collapse:collapse; width:100%; }
@@ -61,12 +67,15 @@
     <button class="btn" type="submit">Aller</button>
   </form>
   <button class="btn" id="b-leg" aria-pressed="false">Légende</button>
+  <button class="btn" id="b-not" aria-pressed="false">Notes</button>
+  <button class="btn" id="b-gro" aria-pressed="false">Grottes</button>
   <button class="btn" id="b-jrn" aria-pressed="false">Journal</button>
   <span id="msg" role="status"></span>
 </header>
 <canvas id="c"></canvas>
 <div id="tip"></div>
 <div id="panel"></div>
+<div id="cave" style="display:none"><div class="cbox"><button class="btn cclose" id="cclose" aria-label="Fermer">✕</button><h2 id="ctitle"></h2><p id="ccom" class="muted"></p><img id="cimg" alt=""><p id="clink" class="muted"></p></div></div>
 <div id="info"><span class="muted">Survole une case pour voir son numéro. Molette ou pincement pour zoomer, glisser pour se déplacer.</span></div>
 <div id="zoombtns"><button class="btn" id="zin" aria-label="Zoom avant">+</button><button class="btn" id="zout" aria-label="Zoom arrière">−</button><button class="btn" id="zfit" aria-label="Tout voir" style="font-size:12px">⤢</button></div>
 <div id="err"></div>
@@ -79,7 +88,7 @@ const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const tip = document.getElementById('tip'), info = document.getElementById('info'), msg = document.getElementById('msg'), panel = document.getElementById('panel');
 let D = null, L = null, img = null, imgOk = false;
 let mode = 'cells', showChg = false, showLnk = true, showIco = true, txtMode = 'num';
-const ICO_NOM = { bivouac: 'Bivouac', coffre: 'Coffre', coffre_scelle: 'Coffre scellé', coffre_ouvert: 'Coffre ouvert' };
+const ICO_NOM = { bivouac: 'Bivouac', caverne: 'Entrée de caverne', coffre: 'Coffre', coffre_scelle: 'Coffre scellé', coffre_ouvert: 'Coffre ouvert' };
 const iconMap = new Map();
 let view = { k: 1, tx: 0, ty: 0 };
 let hover = null, pinned = null, dpr = 1;
@@ -161,6 +170,12 @@ function drawIcon(type, cx, cy, u) {
     ctx.fillStyle = '#f08a1c'; ctx.fill(); ctx.strokeStyle = '#7a3a05'; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cx, cy - u * 0.15); ctx.bezierCurveTo(cx + u * 0.3, cy + u * 0.1, cx + u * 0.28, cy + u * 0.5, cx, cy + u * 0.55);
     ctx.bezierCurveTo(cx - u * 0.28, cy + u * 0.5, cx - u * 0.3, cy + u * 0.1, cx, cy - u * 0.15); ctx.fillStyle = '#ffd24a'; ctx.fill();
+  } else if (type === 'caverne') {
+    ctx.beginPath(); ctx.arc(cx, cy, u * 1.02, 0, 6.2832); ctx.fillStyle = 'rgba(58,56,56,.95)'; ctx.fill();
+    ctx.strokeStyle = '#d9dde2'; ctx.lineWidth = lw * 1.1; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - u * 0.32, cy - u * 0.78); ctx.lineTo(cx - u * 0.32, cy + u * 0.78); ctx.moveTo(cx + u * 0.32, cy - u * 0.78); ctx.lineTo(cx + u * 0.32, cy + u * 0.78);
+    for (let k = -2; k <= 2; k++) { ctx.moveTo(cx - u * 0.32, cy + k * u * 0.3); ctx.lineTo(cx + u * 0.32, cy + k * u * 0.3); }
+    ctx.stroke();
   } else {
     const purple = type !== 'coffre', body = purple ? '#4a3566' : '#a8672a', edge = purple ? '#241838' : '#5a3412';
     const w = u * 1.5, h = u * 0.95, x = cx - w / 2, y = cy - h / 2 + u * 0.15;
@@ -255,6 +270,28 @@ function draw() {
       }
     }
   }
+  if (showIco && mode !== 'img' && D.notes && view.k * R > 6) {
+    for (const nt of D.notes) {
+      if (nt.x === null) continue;
+      const [cx, cy] = cellCenter(nt.x, nt.y);
+      if (cx < wx0 - R || cx > wx1 + R || cy < wy0 - R || cy > wy1 + R) continue;
+      const px = cx + R * 0.62, py = cy - R * 0.55, rr = R * 0.3;
+      ctx.beginPath(); ctx.arc(px, py, rr, 0, 6.2832); ctx.fillStyle = '#ffcf33'; ctx.fill();
+      ctx.lineWidth = Math.max(1.2 / view.k, rr * 0.18); ctx.strokeStyle = '#6b4a00'; ctx.stroke();
+      ctx.fillStyle = '#4a3200'; ctx.font = '700 ' + (rr * 1.5) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', px, py + rr * 0.06);
+    }
+  }
+  if (showIco && mode !== 'img' && D.grottes && view.k * R > 6) {
+    for (const g of D.grottes) {
+      if (!g.entree) continue;
+      const [cx, cy] = cellCenter(g.entree[0], g.entree[1]);
+      if (cx < wx0 - R || cx > wx1 + R || cy < wy0 - R || cy > wy1 + R) continue;
+      const px = cx - R * 0.62, py = cy - R * 0.55, rr = R * 0.3;
+      ctx.beginPath(); ctx.arc(px, py, rr, 0, 6.2832); ctx.fillStyle = '#3b82f6'; ctx.fill();
+      ctx.lineWidth = Math.max(1.2 / view.k, rr * 0.18); ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = '700 ' + (rr * 1.4) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('G', px, py + rr * 0.06);
+    }
+  }
   for (const [c, col, w] of [[pinned, '#e11d48', 2.5], [hover, '#111827', 1.8]]) {
     if (!c) continue;
     const [cx, cy] = cellCenter(c[0], c[1]);
@@ -277,6 +314,11 @@ function describe(c) {
   }
   const icn = iconMap.get(key(c[0], c[1]));
   if (icn) body += '<br><b>' + ICO_NOM[icn] + '</b>';
+  for (const nt of (D.notes || [])) {
+    if (nt.x !== c[0] || nt.y !== c[1]) continue;
+    body += '<br><b>📝 ' + esc(nt.objet) + '</b>' + (nt.utilite ? ' · ' + esc(nt.utilite) : '') + (nt.statut ? ' · ' + esc(nt.statut) : '') + (nt.commentaire ? '<br><i>' + esc(nt.commentaire) + '</i>' : '') + (nt.par ? '<br><span class="muted">Trouvé par ' + esc(nt.par) + (nt.date ? ' le ' + esc(nt.date) : '') + '</span>' : '');
+  }
+  (D.grottes || []).forEach((g, gi) => { if (g.entree && g.entree[0] === c[0] && g.entree[1] === c[1]) body += '<br><b>🕳 Entrée de grotte : ' + esc(g.nom) + '</b> <a href="#" data-cave="' + gi + '">voir la grotte</a>'; });
   const ln = (D.liens || []).filter(l => (l.a[0] === c[0] && l.a[1] === c[1]) || (l.b[0] === c[0] && l.b[1] === c[1]));
   for (const l of ln) {
     const o = (l.a[0] === c[0] && l.a[1] === c[1]) ? l.b : l.a;
@@ -324,13 +366,43 @@ function journalHTML() {
   h += '<p class="muted">« Modifiées » : le terrain a changé ; l\'ancienne valeur est gardée (case entourée en orange avec « Changements »).</p>';
   return h;
 }
+function notesHTML() {
+  const L2 = D.notes || [];
+  let h = '<h2>Notes sur les cases</h2>';
+  if (!L2.length) return h + '<p class="muted">Aucune note.</p>';
+  h += '<table><tr><th>Case</th><th>Note</th></tr>';
+  for (const nt of L2) {
+    const cell = nt.x === null ? '<span class="muted">?</span>' : '<a href="#" data-go="' + nt.x + ';' + nt.y + '">' + nt.x + ';' + nt.y + '</a>';
+    h += '<tr><td>' + cell + '</td><td><b>' + esc(nt.objet) + '</b>' + (nt.utilite ? '<br>' + esc(nt.utilite) : '') + (nt.statut ? '<br>' + esc(nt.statut) : '') + (nt.commentaire ? '<br><i>' + esc(nt.commentaire) + '</i>' : '') + (nt.par ? '<br><span class="muted">' + esc(nt.par) + (nt.date ? ' · ' + esc(nt.date) : '') + '</span>' : '') + '</td></tr>';
+  }
+  return h + '</table><p class="muted">Pour ajouter une note, modifiez le fichier notes-des-cases.txt sur GitHub.</p>';
+}
+function grottesHTML() {
+  const L2 = D.grottes || [];
+  let h = '<h2>Grottes</h2>';
+  if (!L2.length) return h + '<p class="muted">Aucune grotte.</p>';
+  h += '<table><tr><th>Grotte</th><th>Entrée</th></tr>';
+  L2.forEach((g, i) => {
+    const e = g.entree ? '<a href="#" data-go="' + g.entree[0] + ';' + g.entree[1] + '">' + g.entree[0] + ';' + g.entree[1] + '</a>' : '<span class="muted">?</span>';
+    h += '<tr><td><a href="#" data-cave="' + i + '"><b>' + esc(g.nom) + '</b></a>' + (g.commentaire ? '<br><i>' + esc(g.commentaire) + '</i>' : '') + '</td><td>' + e + '</td></tr>';
+  });
+  return h + '</table><p class="muted">Cliquez sur le nom pour voir la grotte. Pour en ajouter une : déposez son image dans captures/nouvelles/grottes/ et ajoutez une ligne dans liste-des-grottes.txt.</p>';
+}
+function openCave(i) {
+  const g = (D.grottes || [])[i]; if (!g) return;
+  document.getElementById('ctitle').textContent = g.nom;
+  document.getElementById('ccom').textContent = g.commentaire || '';
+  document.getElementById('cimg').src = g.image;
+  const cl = document.getElementById('clink'); cl.innerHTML = g.entree ? 'Entrée : <a href="#" data-go="' + g.entree[0] + ';' + g.entree[1] + '">' + g.entree[0] + ';' + g.entree[1] + '</a> sur la carte' : '';
+  document.getElementById('cave').style.display = 'flex';
+}
 function setPanel(which) {
-  const bl = document.getElementById('b-leg'), bj = document.getElementById('b-jrn');
+  const bl = document.getElementById('b-leg'), bj = document.getElementById('b-jrn'), bn = document.getElementById('b-not'), bg = document.getElementById('b-gro');
   const cur = panel.dataset.which;
-  if (cur === which) { panel.style.display = 'none'; panel.dataset.which = ''; bl.setAttribute('aria-pressed', false); bj.setAttribute('aria-pressed', false); return; }
-  panel.innerHTML = which === 'leg' ? legendHTML() : journalHTML();
+  if (cur === which) { panel.style.display = 'none'; panel.dataset.which = ''; bl.setAttribute('aria-pressed', false); bj.setAttribute('aria-pressed', false); bn.setAttribute('aria-pressed', false); bg.setAttribute('aria-pressed', false); return; }
+  panel.innerHTML = which === 'leg' ? legendHTML() : which === 'not' ? notesHTML() : which === 'gro' ? grottesHTML() : journalHTML();
   panel.style.display = 'block'; panel.dataset.which = which;
-  bl.setAttribute('aria-pressed', which === 'leg'); bj.setAttribute('aria-pressed', which === 'jrn');
+  bl.setAttribute('aria-pressed', which === 'leg'); bj.setAttribute('aria-pressed', which === 'jrn'); bn.setAttribute('aria-pressed', which === 'not'); bg.setAttribute('aria-pressed', which === 'gro');
 }
 
 function bind() {
@@ -378,6 +450,18 @@ function bind() {
   document.getElementById('chg').onchange = e => { showChg = e.target.checked; draw(); };
   document.getElementById('b-leg').onclick = () => setPanel('leg');
   document.getElementById('b-jrn').onclick = () => setPanel('jrn');
+  document.getElementById('b-not').onclick = () => setPanel('not');
+  document.getElementById('b-gro').onclick = () => setPanel('gro');
+  const cave = document.getElementById('cave');
+  document.getElementById('cclose').onclick = () => cave.style.display = 'none';
+  cave.addEventListener('click', e => {
+    if (e.target === cave) { cave.style.display = 'none'; return; }
+    const a = e.target.closest('a[data-go]'); if (a) { e.preventDefault(); cave.style.display = 'none'; goTo(a.dataset.go); }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') cave.style.display = 'none'; });
+  const openFrom = e => { const a = e.target.closest('a[data-cave]'); if (a) { e.preventDefault(); openCave(+a.dataset.cave); } };
+  panel.addEventListener('click', openFrom); info.addEventListener('click', openFrom);
+  panel.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (a) { e.preventDefault(); goTo(a.dataset.go); } });
   document.getElementById('go').addEventListener('submit', e => { e.preventDefault(); goTo(document.getElementById('q').value); });
 }
 function zoomAt(sx, sy, f) {
