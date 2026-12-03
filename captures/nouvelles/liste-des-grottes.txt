@@ -6,4 +6,6 @@
 
 Caverne Golem Forever | 17;11 | grotte-golem.png | Coffre ouvert en bas ; point bleu = position du joueur
 Carrefour Mystique | ? | carrefour-mystique.png | Entrée inconnue pour l'instant ; 4 échelles et 2 trous
+Carrefour Mystique | 5;27 | carrefour-mystique.png | Deuxième entrée | 2;6
+Carrefour Mystique | -17;33 | carrefour-mystique.png | Deuxième entrée | -2;6
 Grotte du dromadaire (carte de Kakita) | -17;-3 | grotte-dromadaire.png | Entrée d'après le tableau des notes (coffre dans la caverne du dromadaire), à confirmer ; coffre en bas
