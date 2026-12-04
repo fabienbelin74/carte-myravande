@@ -1,0 +1,46 @@
+name: Modification d'une case
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: maj-carte
+  cancel-in-progress: false
+
+jobs:
+  edition:
+    if: startsWith(github.event.issue.title, '[Carte]') && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Appliquer la demande
+        run: python appliquer_edition.py
+        env:
+          RESUME: ${{ runner.temp }}/resume.txt
+      - name: Mettre à jour la carte
+        run: python traiter_images.py
+      - name: Enregistrer le résultat
+        run: |
+          git config user.name "carte-bot"
+          git config user.email "carte-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Rien à enregistrer"; exit 0; fi
+          git commit -m "Modification d'une case (demande n°${{ github.event.issue.number }})"
+          git pull --rebase
+          git push
+      - name: Répondre et fermer la demande
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue comment ${{ github.event.issue.number }} --body-file "${{ runner.temp }}/resume.txt"
+          gh issue close ${{ github.event.issue.number }}
