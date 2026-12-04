@@ -3,4 +3,4 @@
 # Ces corrections sont prioritaires : une nouvelle capture ne les écrase pas.
 # Pour en ajouter : ouvrez ce fichier sur GitHub (crayon), ajoutez une ligne, puis Commit changes.
 # Les lignes qui commencent par # sont ignorées.
-
+-43;41 = Barrière

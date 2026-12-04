@@ -3,4 +3,4 @@
 # Ces corrections sont prioritaires : une nouvelle capture ne les écrase pas.
 # Ce fichier est aussi rempli automatiquement par le bouton « Modifier cette case » de la carte.
 # Les lignes qui commencent par # sont ignorées.
-
+-43;41 = aucune
