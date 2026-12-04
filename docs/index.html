@@ -69,6 +69,7 @@
   <label class="chk"><input type="checkbox" id="chg"> Changements</label>
   <label class="chk"><input type="checkbox" id="lnk" checked> Tunnels</label>
   <label class="chk"><input type="checkbox" id="ico" checked> Icônes</label>
+  <label class="chk"><input type="checkbox" id="ter" checked> Territoires</label>
   <label class="chk">Texte <select id="txt"><option value="num">numéros</option><option value="ter">terrains</option><option value="non">aucun</option></select></label>
   <form id="go" autocomplete="off">
     <input id="q" type="text" placeholder="ex. 5;27" aria-label="Numéro de case">
@@ -88,7 +89,7 @@
   <h2>Modifier la case <span id="ecase"></span></h2>
   <p class="muted">Laissez « inchangé » pour ce que vous ne voulez pas modifier. À l'envoi, GitHub s'ouvre avec la demande déjà remplie : cliquez sur « Submit new issue ». La carte se met à jour en une minute environ (réservé aux membres du groupe).</p>
   <label>Terrain <select id="eterr"></select></label>
-  <label>Icône <select id="eico"><option value="">(inchangée)</option><option value="aucune">Aucune icône</option><option value="bivouac">Bivouac</option><option value="caverne">Entrée de caverne</option><option value="coffre">Coffre</option><option value="coffre_scelle">Coffre scellé</option><option value="coffre_ouvert">Coffre ouvert</option></select></label>
+  <label>Icône <select id="eico"><option value="">(inchangée)</option><option value="aucune">Aucune icône</option><option value="bivouac">Bivouac</option><option value="caverne">Entrée de caverne</option><option value="coffre">Coffre</option><option value="coffre_scelle">Coffre scellé</option><option value="coffre_ouvert">Coffre ouvert</option><option value="tunnel">Entrée de tunnel</option><option value="camp_entrainement">Camp d'entraînement</option><option value="salle_golem">Salle de sport de Golem</option><option value="salle_troll">Salle de sport de Troll</option><option value="portail_bronze">Portail de bronze</option></select></label>
   <h3>Ajouter une note (facultatif)</h3>
   <label>Objet <input id="eobj" type="text" placeholder="ex. Clé, parchemin, contenu du coffre"></label>
   <label>Utilité <input id="eutil" type="text"></label>
@@ -109,9 +110,9 @@ const SRC_COLORS = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#0aa
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const tip = document.getElementById('tip'), info = document.getElementById('info'), msg = document.getElementById('msg'), panel = document.getElementById('panel');
 let D = null, L = null, img = null, imgOk = false;
-let mode = 'cells', showChg = false, showLnk = true, showIco = true, txtMode = 'num';
+let mode = 'cells', showChg = false, showLnk = true, showIco = true, showTer = true, txtMode = 'num';
 const REPO = 'https://github.com/fabienbelin74/carte-myravande';
-const ICO_NOM = { bivouac: 'Bivouac', caverne: 'Entrée de caverne', coffre: 'Coffre', coffre_scelle: 'Coffre scellé', coffre_ouvert: 'Coffre ouvert' };
+const ICO_NOM = { bivouac: 'Bivouac', caverne: 'Entrée de caverne', coffre: 'Coffre', coffre_scelle: 'Coffre scellé', coffre_ouvert: 'Coffre ouvert', tunnel: 'Entrée de tunnel', camp_entrainement: 'Camp d\'entraînement', salle_golem: 'Salle de sport de Golem', salle_troll: 'Salle de sport de Troll', portail_bronze: 'Portail de bronze' };
 const iconMap = new Map();
 let view = { k: 1, tx: 0, ty: 0 };
 let hover = null, pinned = null, dpr = 1;
@@ -135,6 +136,7 @@ async function init() {
   palH = pal.map(p => p.map((v, i) => (1 - A) * v + A * C[i]));
   for (const c of D.cells) cellMap.set(key(c[0], c[1]), c);
   for (const i of (D.icones || [])) iconMap.set(key(i[0], i[1]), i[2]);
+  for (const T of (D.territoires || [])) { T.set = new Set(T.cases.map(c => key(c[0], c[1]))); }
   img = new Image(); img.onload = () => { imgOk = true; draw(); }; img.onerror = () => { imgOk = false; };
   img.src = 'capture.jpg';
   resize(); fit(); bind();
@@ -199,6 +201,24 @@ function drawIcon(type, cx, cy, u) {
     ctx.beginPath(); ctx.moveTo(cx - u * 0.32, cy - u * 0.78); ctx.lineTo(cx - u * 0.32, cy + u * 0.78); ctx.moveTo(cx + u * 0.32, cy - u * 0.78); ctx.lineTo(cx + u * 0.32, cy + u * 0.78);
     for (let k = -2; k <= 2; k++) { ctx.moveTo(cx - u * 0.32, cy + k * u * 0.3); ctx.lineTo(cx + u * 0.32, cy + k * u * 0.3); }
     ctx.stroke();
+  } else if (type === 'tunnel') {
+    ctx.beginPath(); ctx.arc(cx, cy, u * 1.02, 0, 6.2832); ctx.fillStyle = '#5b4033'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, u * 0.66, 0, 6.2832); ctx.fillStyle = '#050507'; ctx.fill();
+  } else if (type === 'camp_entrainement') {
+    ctx.beginPath(); ctx.arc(cx, cy, u * 1.02, 0, 6.2832); ctx.fillStyle = '#7a5a3a'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx - u * 0.75, cy + u * 0.55); ctx.lineTo(cx, cy - u * 0.6); ctx.lineTo(cx + u * 0.75, cy + u * 0.55); ctx.closePath();
+    ctx.fillStyle = '#e8d9b5'; ctx.fill(); ctx.strokeStyle = '#4a3418'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy - u * 0.6); ctx.lineTo(cx, cy - u * 0.95); ctx.strokeStyle = '#4a3418'; ctx.stroke();
+  } else if (type === 'salle_golem' || type === 'salle_troll') {
+    const col = type === 'salle_golem' ? '#1f6feb' : '#d63031';
+    ctx.beginPath(); ctx.arc(cx, cy, u * 1.02, 0, 6.2832); ctx.fillStyle = '#6b4a42'; ctx.fill(); ctx.lineWidth = lw * 1.8; ctx.strokeStyle = col; ctx.stroke();
+    ctx.lineWidth = lw * 1.6; ctx.strokeStyle = '#f2f2f2'; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - u * 0.5, cy); ctx.lineTo(cx + u * 0.5, cy); ctx.moveTo(cx - u * 0.5, cy - u * 0.32); ctx.lineTo(cx - u * 0.5, cy + u * 0.32); ctx.moveTo(cx + u * 0.5, cy - u * 0.32); ctx.lineTo(cx + u * 0.5, cy + u * 0.32); ctx.stroke();
+  } else if (type === 'portail_bronze') {
+    ctx.beginPath(); ctx.arc(cx, cy, u * 1.02, 0, 6.2832); ctx.fillStyle = 'rgba(120,124,132,.95)'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx - u * 0.45, cy + u * 0.7); ctx.lineTo(cx - u * 0.45, cy - u * 0.15); ctx.arc(cx, cy - u * 0.15, u * 0.45, Math.PI, 0); ctx.lineTo(cx + u * 0.45, cy + u * 0.7); ctx.closePath();
+    ctx.fillStyle = '#a8672a'; ctx.fill(); ctx.strokeStyle = '#5a3412'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy - u * 0.6); ctx.lineTo(cx, cy + u * 0.7); ctx.stroke();
   } else {
     const purple = type !== 'coffre', body = purple ? '#4a3566' : '#a8672a', edge = purple ? '#241838' : '#5a3412';
     const w = u * 1.5, h = u * 0.95, x = cx - w / 2, y = cy - h / 2 + u * 0.15;
@@ -259,6 +279,24 @@ function draw() {
       ctx.font = (R * 0.36) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       if (txtMode === 'num') ctx.fillText(c[0] + ';' + c[1], cx, cy);
       else if (txtMode === 'ter' && view.k * R > 20) { ctx.font = (R * 0.3) + 'px system-ui,sans-serif'; ctx.fillText(tname(c[2]).replace(/ \(.*$/, ''), cx, cy + R * 0.55); }
+    }
+  }
+  if (showTer && mode !== 'img' && D.territoires) {
+    const COL = { bleu: '#1f8fe5', rouge: '#e5322d', vert: '#2fa84f', orange: '#f08a1c', violet: '#8a4fd3' };
+    const DIRS = [[1, 1, 0], [0, 2, 1], [-1, 1, 2], [-1, -1, 3], [0, -2, 4], [1, -1, 5]];
+    for (const T of D.territoires) {
+      ctx.beginPath();
+      for (const c of T.cases) {
+        const [cx, cy] = cellCenter(c[0], c[1]);
+        if (cx < wx0 - R || cx > wx1 + R || cy < wy0 - R || cy > wy1 + R) continue;
+        for (const [dx, dy, k] of DIRS) {
+          if (T.set.has(key(c[0] + dx, c[1] + dy))) continue;
+          const a0 = Math.PI / 3 * k, a1 = a0 + Math.PI / 3;
+          ctx.moveTo(cx + R * Math.cos(a0), cy + R * Math.sin(a0)); ctx.lineTo(cx + R * Math.cos(a1), cy + R * Math.sin(a1));
+        }
+      }
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(2.6 / view.k, R * 0.1); ctx.strokeStyle = COL[T.couleur] || '#1f8fe5'; ctx.stroke();
     }
   }
   if (showIco && mode !== 'img' && D.icones && view.k * R > 6) {
@@ -335,6 +373,7 @@ function describe(c) {
     const h = rec[5][rec[5].length - 1];
     body += '<br><span style="color:#ffb27a">Avant : ' + swatch(h[0], false) + tname(h[0]) + ' (' + srcLabel(h[1]) + ')</span>';
   }
+  for (const T of (D.territoires || [])) if (T.set.has(key(c[0], c[1]))) body += '<br><b>Territoire : ' + esc(T.nom) + '</b>';
   const icn = iconMap.get(key(c[0], c[1]));
   if (icn) body += '<br><b>' + ICO_NOM[icn] + '</b>';
   for (const nt of (D.notes || [])) {
@@ -345,7 +384,7 @@ function describe(c) {
   const ln = (D.liens || []).filter(l => (l.a[0] === c[0] && l.a[1] === c[1]) || (l.b[0] === c[0] && l.b[1] === c[1]));
   for (const l of ln) {
     const o = (l.a[0] === c[0] && l.a[1] === c[1]) ? l.b : l.a;
-    body += '<br><b>' + (l.type === 'tunnel' ? 'Tunnel' : 'Liaison en tirets') + '</b> vers ' + o[0] + ';' + o[1] + (l.approx ? ' <span class="muted">(extrémité à confirmer)</span>' : '');
+    body += '<br><b>' + (l.type === 'tunnel' ? 'Tunnel' : 'Tyrolienne') + '</b> vers ' + o[0] + ';' + o[1] + (l.approx ? ' <span class="muted">(extrémité à confirmer)</span>' : '');
   }
   return { head, body };
 }
@@ -365,10 +404,13 @@ function legendHTML() {
     const ci = {}; D.icones.forEach(i => ci[i[2]] = (ci[i[2]] || 0) + 1);
     h += '<h3>Icônes</h3><table><tr><th>Type</th><th>Nombre</th></tr>' + Object.keys(ICO_NOM).map(k => '<tr><td>' + ICO_NOM[k] + '</td><td>' + (ci[k] || 0) + '</td></tr>').join('') + '</table>';
   }
+  if (D.territoires && D.territoires.length) {
+    h += '<h3>Territoires</h3><table><tr><th>Nom</th><th>Cases</th></tr>' + D.territoires.map(T => '<tr><td>' + esc(T.nom) + '</td><td>' + T.cases.length + '</td></tr>').join('') + '</table>';
+  }
   if (D.liens && D.liens.length) {
     h += '<h3>Liens (' + D.liens.length + ')</h3><table><tr><th>Type</th><th>De</th><th>Vers</th></tr>';
-    D.liens.forEach(l => { h += '<tr><td>' + (l.type === 'tunnel' ? 'Tunnel' : 'Tirets') + '</td><td>' + l.a.join(';') + '</td><td>' + l.b.join(';') + (l.approx ? ' ?' : '') + '</td></tr>'; });
-    h += '</table><p class="muted">Tunnel : pointillés sombres, les personnages peuvent s\'y déplacer. Tirets : liaison grise, nature à confirmer. « ? » : une extrémité est à confirmer.</p>';
+    D.liens.forEach(l => { h += '<tr><td>' + (l.type === 'tunnel' ? 'Tunnel' : 'Tyrolienne') + '</td><td>' + l.a.join(';') + '</td><td>' + l.b.join(';') + (l.approx ? ' ?' : '') + '</td></tr>'; });
+    h += '</table><p class="muted">Tunnel : pointillés sombres, les personnages peuvent s\'y déplacer. Tyrolienne : câble gris en tirets entre deux cases noires. Une case noire sans câble : le trajet n\'est pas encore connu. « ? » : une extrémité est à confirmer.</p>';
   }
   h += '<h3>Captures (mode « Sources »)</h3><table><tr><th></th><th>Capture</th><th>Cases</th></tr>';
   D.sources.forEach((s, i) => { h += '<tr><td><span class="sw" style="background:' + SRC_COLORS[i % SRC_COLORS.length] + '"></span></td><td>' + srcLabel(i) + '</td><td>' + sc[i] + '</td></tr>'; });
@@ -483,6 +525,7 @@ function bind() {
     };
   });
   document.getElementById('ico').onchange = e => { showIco = e.target.checked; draw(); };
+  document.getElementById('ter').onchange = e => { showTer = e.target.checked; draw(); };
   document.getElementById('txt').onchange = e => { txtMode = e.target.value; draw(); };
   document.getElementById('lnk').onchange = e => { showLnk = e.target.checked; draw(); };
   document.getElementById('chg').onchange = e => { showChg = e.target.checked; draw(); };
@@ -493,7 +536,7 @@ function bind() {
   const ed = document.getElementById('edit');
   const openEdit = cs => {
     document.getElementById('ecase').textContent = cs; ed.dataset.case = cs;
-    document.getElementById('eterr').innerHTML = '<option value="">(inchangé)</option>' + D.terrains.map(t => t.nom && t.nom.indexOf('Case sombre') !== 0 ? '<option>' + esc(t.nom) + '</option>' : '').join('');
+    document.getElementById('eterr').innerHTML = '<option value="">(inchangé)</option>' + D.terrains.map(t => t.nom ? '<option>' + esc(t.nom) + '</option>' : '').join('');
     for (const id of ['eobj', 'eutil', 'estat', 'ecom']) document.getElementById(id).value = '';
     document.getElementById('eico').value = '';
     try { document.getElementById('epar').value = localStorage.getItem('carte_par') || ''; } catch (e) { }

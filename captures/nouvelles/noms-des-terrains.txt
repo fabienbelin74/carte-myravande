@@ -1,0 +1,4 @@
+# Noms des terrains : numéro = Nom
+8 = Case spéciale
+9 = Tyrolienne
+10 = Case spéciale (fond brun)

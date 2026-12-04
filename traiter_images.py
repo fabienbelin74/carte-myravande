@@ -205,7 +205,7 @@ def appliquer_manuels():
     return True
 
 
-ICONES_OK = ('bivouac', 'caverne', 'coffre', 'coffre_scelle', 'coffre_ouvert')
+ICONES_OK = ('bivouac', 'caverne', 'coffre', 'coffre_scelle', 'coffre_ouvert', 'tunnel', 'camp_entrainement', 'salle_golem', 'salle_troll', 'portail_bronze')
 
 
 def appliquer_icones_manuelles():
@@ -254,10 +254,94 @@ def appliquer_icones_manuelles():
     return True
 
 
+def appliquer_noms_terrains():
+    """Lit captures/nouvelles/noms-des-terrains.txt (« 9 = Tyrolienne ») et renomme les terrains. Renvoie True si quelque chose a changé."""
+    f = os.path.join(NOUV, 'noms-des-terrains.txt')
+    if not os.path.exists(f):
+        return False
+    p = os.path.join(DEPOT, 'carte.json')
+    j = json.load(open(p, encoding='utf-8'))
+    change = 0
+    for ligne in open(f, encoding='utf-8'):
+        ligne = ligne.strip()
+        if not ligne or ligne.startswith('#'):
+            continue
+        m = re.match(r'^(\d+)\s*=\s*(.+)$', ligne)
+        if not m or int(m.group(1)) >= len(j['terrains']):
+            print('Ligne ignorée dans noms-des-terrains.txt (format « numéro = Nom ») :', ligne)
+            continue
+        T = j['terrains'][int(m.group(1))]
+        if T.get('nom') != m.group(2).strip():
+            T['nom'] = m.group(2).strip(); change += 1
+    if not change:
+        return False
+    json.dump(j, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('Noms de terrains mis à jour : %d.' % change)
+    return True
+
+
+def appliquer_liens_manuels():
+    """Lit captures/nouvelles/liens-manuels.txt (« déplacer x;y -> x2;y2 ») : déplace l'extrémité d'un lien (tunnel ou tyrolienne)
+    et la marque comme confirmée. Renvoie True si quelque chose a changé."""
+    f = os.path.join(NOUV, 'liens-manuels.txt')
+    if not os.path.exists(f):
+        return False
+    p = os.path.join(DEPOT, 'carte.json')
+    j = json.load(open(p, encoding='utf-8'))
+    change = 0
+    for ligne in open(f, encoding='utf-8'):
+        ligne = ligne.strip()
+        if not ligne or ligne.startswith('#'):
+            continue
+        m = re.match(r'^d[ée]placer\s+(-?\d+)\s*;\s*(-?\d+)\s*->\s*(-?\d+)\s*;\s*(-?\d+)$', ligne, re.I)
+        if not m:
+            print('Ligne ignorée dans liens-manuels.txt (format « déplacer x;y -> x;y ») :', ligne)
+            continue
+        a, b = [int(m.group(1)), int(m.group(2))], [int(m.group(3)), int(m.group(4))]
+        for l in j.get('liens', []):
+            for k in ('a', 'b'):
+                if l[k] == a:
+                    l[k] = b; l.pop('approx', None); change += 1
+    if not change:
+        return False
+    json.dump(j, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('Liens déplacés : %d extrémité(s).' % change)
+    return True
+
+
+def appliquer_territoires():
+    """Lit captures/nouvelles/territoires.txt (Nom | couleur | x;y x;y ...) et le range dans carte.json. Renvoie True si quelque chose a changé."""
+    f = os.path.join(NOUV, 'territoires.txt')
+    if not os.path.exists(f):
+        return False
+    terr = []
+    for ligne in open(f, encoding='utf-8'):
+        ligne = ligne.strip()
+        if not ligne or ligne.startswith('#'):
+            continue
+        ch = [c.strip() for c in ligne.split('|')]
+        if len(ch) < 3:
+            print('Ligne ignorée dans territoires.txt (format « Nom | couleur | x;y x;y ... ») :', ligne)
+            continue
+        cases = [[int(a), int(b)] for a, b in re.findall(r'(-?\d+)\s*;\s*(-?\d+)', ch[2]) if (int(a) + int(b)) % 2 == 0]
+        terr.append({'nom': ch[0], 'couleur': ch[1].lower(), 'cases': cases})
+    p = os.path.join(DEPOT, 'carte.json')
+    j = json.load(open(p, encoding='utf-8'))
+    if j.get('territoires') == terr:
+        return False
+    j['territoires'] = terr
+    json.dump(j, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('Territoires mis à jour : %d territoire(s).' % len(terr))
+    return True
+
+
 def main():
     zones = appliquer_zones()
     zones = appliquer_notes() or zones
     zones = appliquer_grottes() or zones
+    zones = appliquer_noms_terrains() or zones
+    zones = appliquer_territoires() or zones
+    zones = appliquer_liens_manuels() or zones
     imgs = sorted(f for f in os.listdir(NOUV) if f.lower().endswith(EXT))
     if not imgs:
         zones = appliquer_manuels() or zones

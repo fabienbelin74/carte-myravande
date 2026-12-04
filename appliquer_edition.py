@@ -6,7 +6,7 @@ import json, os, re, sys, datetime, unicodedata
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 NOUV = os.path.join(ICI, 'captures', 'nouvelles')
-ICONES = ('bivouac', 'caverne', 'coffre', 'coffre_scelle', 'coffre_ouvert', 'aucune')
+ICONES = ('bivouac', 'caverne', 'coffre', 'coffre_scelle', 'coffre_ouvert', 'tunnel', 'camp_entrainement', 'salle_golem', 'salle_troll', 'portail_bronze', 'aucune')
 
 
 def norm(s):
@@ -49,7 +49,7 @@ def main():
         return fin('Demande ignorée : numéro de case invalide (« %s »).' % champs.get('case', ''))
     x, y = int(m.group(1)), int(m.group(2))
     j = json.load(open(os.path.join(ICI, 'carte', 'carte.json'), encoding='utf-8'))
-    noms = {norm(T['nom']): T['nom'] for T in j['terrains'] if T.get('nom') and T['nom'] != 'Case sombre (icône)'}
+    noms = {norm(T['nom']): T['nom'] for T in j['terrains'] if T.get('nom')}
     t = champs.get('terrain', '')
     if t:
         if norm(t) in noms:

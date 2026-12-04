@@ -1,0 +1,4 @@
+# Déplacer l'extrémité d'un tunnel ou d'une tyrolienne : déplacer x;y -> x2;y2
+# (l'extrémité est alors considérée comme confirmée)
+
+déplacer -17;-55 -> -17;-59
