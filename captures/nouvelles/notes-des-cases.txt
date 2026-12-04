@@ -17,3 +17,5 @@
 44;-38 | Gégé Pénalty | Objet de collection | | | |
 45;39 | Gloria Paillettes | Objet de collection | | | |
 -2;28 | Jo Banjo | Objet de collection | | | |
+
+-43;41 | Boussole | Message codé? |  | """...croire nécessairement faux ce qu'on ne comprend pas. --- Druide Gandhi --- 4-6-6-8-6-4-2-2-2-12-10-12-2-2-4-6-6-4""" | fabienbelin74 | 04/12
