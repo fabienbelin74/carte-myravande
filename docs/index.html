@@ -97,7 +97,7 @@
   <label>Trouvé par <input id="epar" type="text" placeholder="votre nom de joueur"></label>
   <p><button class="btn" id="esend" style="background:#1f6feb;color:#fff">Envoyer la modification</button></p>
 </div></div>
-<div id="cave" style="display:none"><div class="cbox"><button class="btn cclose" id="cclose" aria-label="Fermer">✕</button><h2 id="ctitle"></h2><p id="ccom" class="muted"></p><img id="cimg" alt=""><p id="clink" class="muted"></p></div></div>
+<div id="cave" style="display:none"><div class="cbox"><button class="btn cclose" id="cclose" aria-label="Fermer">✕</button><h2 id="ctitle"></h2><p id="ccom" class="muted"></p><div style="position:relative;display:block;width:fit-content;margin:8px auto 0"><img id="cimg" alt="" style="margin:0"><div id="ccoord" style="display:none;position:absolute;pointer-events:none;background:#16202bee;color:#fff;padding:3px 8px;border-radius:6px;font-size:13px;white-space:nowrap"></div></div><p id="clink" class="muted"></p></div></div>
 <div id="info"><span class="muted">Survole une case pour voir son numéro. Molette ou pincement pour zoomer, glisser pour se déplacer.</span></div>
 <div id="zoombtns"><button class="btn" id="zin" aria-label="Zoom avant">+</button><button class="btn" id="zout" aria-label="Zoom arrière">−</button><button class="btn" id="zfit" aria-label="Tout voir" style="font-size:12px">⤢</button></div>
 <div id="err"></div>
@@ -352,7 +352,7 @@ function describe(c) {
 function updateInfo() {
   const c = hover || pinned; if (!c) return;
   const d = describe(c);
-  info.innerHTML = '<b>' + d.head + '</b> · ' + d.body.replace(/<br>/g, ' · ') + (pinned && !hover ? ' <span class="muted">(épinglée)</span>' : '') + ' · <a href="#" data-edit="' + c[0] + ';' + c[1] + '">✏️ Modifier cette case</a>';
+  info.innerHTML = '<b>' + d.head + '</b> · ' + d.body.replace(/<br>/g, ' · ') + (pinned && !hover ? ' <span class="muted">(épinglée)</span>' : '') + (pinned ? ' · <a href="#" data-edit="' + pinned[0] + ';' + pinned[1] + '">✏️ Modifier la case épinglée ' + pinned[0] + ';' + pinned[1] + '</a>' : ' · <span class="muted">cliquez sur la case pour pouvoir la modifier</span>');
 }
 
 function legendHTML() {
@@ -411,12 +411,27 @@ function grottesHTML() {
   });
   return h + '</table><p class="muted">Cliquez sur le nom pour voir la grotte. Pour en ajouter une : déposez son image dans captures/nouvelles/grottes/ et ajoutez une ligne dans liste-des-grottes.txt.</p>';
 }
+function caveCell(g, nx, ny) {
+  const r = g.repere; if (!r) return null;
+  const dy = r.dx * 0.57735, fx = r.x + (nx - r.px) / r.dx, fy = r.y + (ny - r.py) / dy;
+  let best = null, bd = 1e9;
+  for (let X = Math.floor(fx) - 1; X <= Math.ceil(fx) + 1; X++) for (let Y = Math.floor(fy) - 2; Y <= Math.ceil(fy) + 2; Y++) {
+    if (((X + Y) % 2 + 2) % 2) continue;
+    const d = Math.hypot((X - fx) * r.dx, (Y - fy) * dy);
+    if (d < bd) { bd = d; best = [X, Y]; }
+  }
+  return best;
+}
+let caveCur = null;
 function openCave(i) {
+  caveCur = (D.grottes || [])[i];
   const g = (D.grottes || [])[i]; if (!g) return;
   document.getElementById('ctitle').textContent = g.nom;
   document.getElementById('ccom').textContent = g.commentaire || '';
   document.getElementById('cimg').src = g.image;
   const cl = document.getElementById('clink'); cl.innerHTML = g.entree ? 'Entrée : <a href="#" data-go="' + g.entree[0] + ';' + g.entree[1] + '">' + g.entree[0] + ';' + g.entree[1] + '</a> sur la carte' : ''; if (g.case_grotte) cl.innerHTML += ' · correspond à la case <b>' + g.case_grotte.join(';') + '</b> de la grotte';
+  const cc = document.getElementById('ccoord'); cc.style.display = 'none';
+  if (g.repere) document.getElementById('ccom').textContent = (g.commentaire || '') + (g.commentaire ? ' · ' : '') + 'Survolez l\'image pour voir les numéros de cases.';
   document.getElementById('cave').style.display = 'flex';
 }
 function setPanel(which) {
@@ -455,7 +470,7 @@ function bind() {
   };
   cv.addEventListener('pointerup', up);
   cv.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); cv.classList.remove('drag'); });
-  cv.addEventListener('pointerleave', () => { hover = null; tip.style.display = 'none'; draw(); });
+  cv.addEventListener('pointerleave', () => { hover = null; tip.style.display = 'none'; updateInfo(); draw(); });
   cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015)); setHover(e.clientX, e.clientY); }, { passive: false });
   document.getElementById('zin').onclick = () => zoomAt(cv.clientWidth / 2, cv.clientHeight / 2, 1.5);
   document.getElementById('zout').onclick = () => zoomAt(cv.clientWidth / 2, cv.clientHeight / 2, 1 / 1.5);
@@ -500,6 +515,16 @@ function bind() {
     ed.style.display = 'none';
   };
   const cave = document.getElementById('cave');
+  const cim = document.getElementById('cimg'), ccd = document.getElementById('ccoord');
+  cim.addEventListener('mousemove', e => {
+    if (!caveCur || !caveCur.repere) return;
+    const rc = cim.getBoundingClientRect(), nx = (e.clientX - rc.left) * cim.naturalWidth / rc.width, ny = (e.clientY - rc.top) * cim.naturalHeight / rc.height;
+    const c = caveCell(caveCur, nx, ny); if (!c) return;
+    const ent = caveCur.case_grotte && caveCur.case_grotte[0] === c[0] && caveCur.case_grotte[1] === c[1];
+    ccd.textContent = c[0] + ';' + c[1] + (ent ? ' · sortie vers la carte' : ''); ccd.style.display = 'block';
+    ccd.style.left = (e.clientX - rc.left + 14) + 'px'; ccd.style.top = (e.clientY - rc.top + 14) + 'px';
+  });
+  cim.addEventListener('mouseleave', () => ccd.style.display = 'none');
   document.getElementById('cclose').onclick = () => cave.style.display = 'none';
   cave.addEventListener('click', e => {
     if (e.target === cave) { cave.style.display = 'none'; return; }
