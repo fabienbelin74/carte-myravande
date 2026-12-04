@@ -4,3 +4,23 @@
 # Pour en ajouter : ouvrez ce fichier sur GitHub (crayon), ajoutez une ligne, puis Commit changes.
 # Les lignes qui commencent par # sont ignorées.
 -43;41 = Barrière
+# Cases spéciales (le contenu est donné par l'icône)
+-26;34 = Case spéciale
+12;-22 = Case spéciale
+34;34 = Case spéciale
+27;-21 = Case spéciale
+16;-56 = Case spéciale
+-17;-59 = Case spéciale
+38;28 = Case spéciale
+38;30 = Case spéciale
+13;-57 = Case spéciale
+-20;-60 = Case spéciale
+13;-55 = Case spéciale
+-20;-58 = Case spéciale
+-35;41 = Case spéciale
+46;-16 = Case spéciale
+5;27 = Case spéciale
+-40;22 = Case spéciale
+# Autres
+-20;-62 = Barrière
+-17;-13 = Sable
