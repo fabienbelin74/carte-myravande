@@ -115,8 +115,9 @@ def appliquer_grottes():
         if not ligne or ligne.startswith('#'):
             continue
         ch = [c.strip() for c in ligne.split('|')]
-        ch += [''] * (5 - len(ch))
-        nom, emp, fic, comm, dedans = ch[:5]
+        ch += [''] * (6 - len(ch))
+        nom, emp, fic, comm, dedans, rep = ch[:6]
+        mr = re.match(r'^(-?\d+)\s*;\s*(-?\d+)\s*@\s*([\d.]+)\s*,\s*([\d.]+)\s*/\s*([\d.]+)$', rep)
         md = re.search(r'(-?\d+)\s*;\s*(-?\d+)', dedans)
         m = re.search(r'(-?\d+)\s*;\s*(-?\d+)', emp)
         if not nom or not fic:
@@ -136,7 +137,8 @@ def appliquer_grottes():
         if e and (e[0] + e[1]) % 2:
             print('Numéro de case impossible (x+y doit être pair) :', ligne)
             e = None
-        grottes.append({'nom': nom, 'entree': list(e) if e else None, 'image': 'grottes/' + nomf, 'commentaire': comm, 'case_grotte': [int(md.group(1)), int(md.group(2))] if md else None})
+        grottes.append({'nom': nom, 'entree': list(e) if e else None, 'image': 'grottes/' + nomf, 'commentaire': comm, 'case_grotte': [int(md.group(1)), int(md.group(2))] if md else None,
+                        'repere': {'x': int(mr.group(1)), 'y': int(mr.group(2)), 'px': float(mr.group(3)), 'py': float(mr.group(4)), 'dx': float(mr.group(5))} if mr else None})
     p = os.path.join(DEPOT, 'carte.json')
     j = json.load(open(p, encoding='utf-8'))
     if j.get('grottes') == grottes:
