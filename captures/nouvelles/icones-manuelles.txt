@@ -4,3 +4,29 @@
 # Ce fichier est aussi rempli automatiquement par le bouton « Modifier cette case » de la carte.
 # Les lignes qui commencent par # sont ignorées.
 -43;41 = aucune
+# Entrées de tunnel
+-26;34 = tunnel
+12;-22 = tunnel
+34;34 = tunnel
+27;-21 = tunnel
+16;-56 = tunnel
+-17;-59 = tunnel
+# Camps d'entraînement
+38;28 = camp_entrainement
+38;30 = camp_entrainement
+# Îles de l'Appeau de Zhobe et du Pré aux Puces
+13;-57 = salle_golem
+-20;-60 = salle_golem
+13;-55 = salle_troll
+-20;-58 = salle_troll
+15;-59 = bivouac
+15;-53 = bivouac
+-18;-62 = bivouac
+-18;-56 = bivouac
+-20;-62 = aucune
+# Autres
+-40;22 = bivouac
+5;27 = caverne
+25;-31 = caverne
+-35;41 = portail_bronze
+46;-16 = portail_bronze
