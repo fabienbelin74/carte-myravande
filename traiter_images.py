@@ -2,7 +2,7 @@
 """Traite toutes les captures déposées dans captures/nouvelles/ (de la plus ancienne à la plus récente),
 met à jour carte/ puis régénère la page dans docs/. Les images traitées vont dans captures/archive/,
 celles dont le recalage est refusé vont dans captures/refusees/."""
-import json, os, re, shutil, subprocess, sys, datetime
+import json, os, re, shutil, subprocess, sys, datetime, unicodedata
 import numpy as np, cv2
 from PIL import Image
 
@@ -101,7 +101,7 @@ def appliquer_notes():
 
 
 def appliquer_grottes():
-    """Lit captures/nouvelles/liste-des-grottes.txt (Nom | Entrée x;y | Fichier image | Commentaire), copie les images
+    """Lit captures/nouvelles/liste-des-grottes.txt (Nom | Entrée x;y | Fichier image | Commentaire | Case dans la grotte), copie les images
     de captures/nouvelles/grottes/ vers docs/grottes/ et range la liste dans carte.json. Renvoie True si quelque chose a changé."""
     f = os.path.join(NOUV, 'liste-des-grottes.txt')
     if not os.path.exists(f):
@@ -115,8 +115,9 @@ def appliquer_grottes():
         if not ligne or ligne.startswith('#'):
             continue
         ch = [c.strip() for c in ligne.split('|')]
-        ch += [''] * (4 - len(ch))
-        nom, emp, fic, comm = ch[:4]
+        ch += [''] * (5 - len(ch))
+        nom, emp, fic, comm, dedans = ch[:5]
+        md = re.search(r'(-?\d+)\s*;\s*(-?\d+)', dedans)
         m = re.search(r'(-?\d+)\s*;\s*(-?\d+)', emp)
         if not nom or not fic:
             print('Ligne ignorée dans liste-des-grottes.txt :', ligne)
@@ -135,7 +136,7 @@ def appliquer_grottes():
         if e and (e[0] + e[1]) % 2:
             print('Numéro de case impossible (x+y doit être pair) :', ligne)
             e = None
-        grottes.append({'nom': nom, 'entree': list(e) if e else None, 'image': 'grottes/' + nomf, 'commentaire': comm})
+        grottes.append({'nom': nom, 'entree': list(e) if e else None, 'image': 'grottes/' + nomf, 'commentaire': comm, 'case_grotte': [int(md.group(1)), int(md.group(2))] if md else None})
     p = os.path.join(DEPOT, 'carte.json')
     j = json.load(open(p, encoding='utf-8'))
     if j.get('grottes') == grottes:
@@ -146,12 +147,119 @@ def appliquer_grottes():
     return True
 
 
+def appliquer_manuels():
+    """Lit captures/nouvelles/terrains-manuels.txt (« x;y = Terrain ») et force ces cases, quelles que soient les captures.
+    Renvoie True si quelque chose a changé."""
+    f = os.path.join(NOUV, 'terrains-manuels.txt')
+    if not os.path.exists(f):
+        return False
+
+    def norm(s):
+        s = unicodedata.normalize('NFD', s.lower())
+        return ''.join(c for c in s if unicodedata.category(c) != 'Mn').strip()
+    p = os.path.join(DEPOT, 'carte.json')
+    j = json.load(open(p, encoding='utf-8'))
+    noms = {}
+    for i, T in enumerate(j['terrains']):
+        if T.get('nom'):
+            noms[norm(T['nom'])] = i
+    noms.setdefault('barriere infranchissable', noms.get('barriere'))
+    voulu = {}
+    for ligne in open(f, encoding='utf-8'):
+        ligne = ligne.strip()
+        if not ligne or ligne.startswith('#'):
+            continue
+        m = re.match(r'^(-?\d+)\s*;\s*(-?\d+)\s*=\s*(.+)$', ligne)
+        if not m:
+            print('Ligne ignorée dans terrains-manuels.txt (format « x;y = Terrain ») :', ligne)
+            continue
+        x, y, nom = int(m.group(1)), int(m.group(2)), m.group(3).strip()
+        if (x + y) % 2:
+            print('Numéro de case impossible (x+y doit être pair) :', ligne)
+            continue
+        if noms.get(norm(nom)) is None:
+            print('Terrain inconnu « %s » (terrains connus : %s) : %s' % (nom, ', '.join(T['nom'] for T in j['terrains'] if T.get('nom')), ligne))
+            continue
+        voulu[(x, y)] = noms[norm(nom)]
+    if not voulu:
+        return False
+    srcs = j['sources']
+    si = next((i for i, s in enumerate(srcs) if s.get('fichier') == 'terrains-manuels.txt'), None)
+    if si is None:
+        srcs.append({'nom': 'Correction manuelle', 'date': datetime.date.today().isoformat(), 'date_estimee': False, 'fichier': 'terrains-manuels.txt'})
+        si = len(srcs) - 1
+    par_case = {(c[0], c[1]): c for c in j['cells']}
+    change = 0
+    for (x, y), t in voulu.items():
+        c = par_case.get((x, y))
+        if c is None:
+            j['cells'].append([x, y, t, si, 0]); change += 1
+        elif c[2] != t or c[3] != si or c[4]:
+            c[2], c[3], c[4] = t, si, 0; change += 1
+    if not change:
+        return False
+    json.dump(j, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('Terrains manuels appliqués : %d case(s) modifiée(s).' % change)
+    return True
+
+
+ICONES_OK = ('bivouac', 'caverne', 'coffre', 'coffre_scelle', 'coffre_ouvert')
+
+
+def appliquer_icones_manuelles():
+    """Lit captures/nouvelles/icones-manuelles.txt (« x;y = coffre » ou « x;y = aucune ») et force ces icônes,
+    quelles que soient les captures. Renvoie True si quelque chose a changé."""
+    f = os.path.join(NOUV, 'icones-manuelles.txt')
+    if not os.path.exists(f):
+        return False
+    voulu = {}
+    for ligne in open(f, encoding='utf-8'):
+        ligne = ligne.strip()
+        if not ligne or ligne.startswith('#'):
+            continue
+        m = re.match(r'^(-?\d+)\s*;\s*(-?\d+)\s*=\s*([A-Za-z_ ]+)$', ligne)
+        v = m and m.group(3).strip().lower().replace(' ', '_')
+        if not m or (v not in ICONES_OK and v != 'aucune'):
+            print('Ligne ignorée dans icones-manuelles.txt (format « x;y = %s » ou « aucune ») : %s' % (' / '.join(ICONES_OK), ligne))
+            continue
+        voulu[(int(m.group(1)), int(m.group(2)))] = v
+    if not voulu:
+        return False
+    p = os.path.join(DEPOT, 'carte.json')
+    j = json.load(open(p, encoding='utf-8'))
+    srcs = j['sources']
+    si = next((i for i, s in enumerate(srcs) if s.get('fichier') == 'terrains-manuels.txt'), None)
+    if si is None:
+        srcs.append({'nom': 'Correction manuelle', 'date': datetime.date.today().isoformat(), 'date_estimee': False, 'fichier': 'terrains-manuels.txt'})
+        si = len(srcs) - 1
+    ic = j.get('icones', [])
+    par = {(i[0], i[1]): i for i in ic}
+    change = 0
+    for (x, y), v in voulu.items():
+        cur = par.get((x, y))
+        if v == 'aucune':
+            if cur is not None:
+                ic.remove(cur); change += 1
+        elif cur is None:
+            ic.append([x, y, v, si]); change += 1
+        elif cur[2] != v:
+            cur[2], cur[3] = v, si; change += 1
+    if not change:
+        return False
+    j['icones'] = ic
+    json.dump(j, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('Icônes manuelles appliquées : %d case(s) modifiée(s).' % change)
+    return True
+
+
 def main():
     zones = appliquer_zones()
     zones = appliquer_notes() or zones
     zones = appliquer_grottes() or zones
     imgs = sorted(f for f in os.listdir(NOUV) if f.lower().endswith(EXT))
     if not imgs:
+        zones = appliquer_manuels() or zones
+        zones = appliquer_icones_manuelles() or zones
         if zones:
             construire_site()
             print('Page mise à jour (noms de zones).')
@@ -183,7 +291,9 @@ def main():
         else:
             print('REFUSÉ  %s : %s' % (f, (r.stderr.strip().splitlines() or ['erreur inconnue'])[-1]))
             shutil.move(src, os.path.join(REFU, f))
-    if ok or zones:
+    man = appliquer_manuels()
+    man = appliquer_icones_manuelles() or man
+    if ok or zones or man:
         construire_site()
         print('Page mise à jour (%d capture(s) intégrée(s)).' % ok)
     return 0

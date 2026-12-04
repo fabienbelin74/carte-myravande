@@ -1,0 +1,6 @@
+# Cases dont vous imposez le terrain. Une ligne par case : x;y = Terrain
+# Terrains possibles : Barrière, Eau, Forêt, Herbe, Montagne, Neige, Glace, Sable
+# Ces corrections sont prioritaires : une nouvelle capture ne les écrase pas.
+# Pour en ajouter : ouvrez ce fichier sur GitHub (crayon), ajoutez une ligne, puis Commit changes.
+# Les lignes qui commencent par # sont ignorées.
+

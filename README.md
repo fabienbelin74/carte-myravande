@@ -75,3 +75,13 @@ Chaque grotte est une image affichée en grand quand on clique sur « Grottes »
 ## Objets de collection
 
 Ils sont dans `captures/nouvelles/notes-des-cases.txt`, comme les autres notes.
+
+## Imposer le terrain d'une case
+
+Ouvrez `captures/nouvelles/terrains-manuels.txt` (crayon), ajoutez une ligne `x;y = Terrain` (par exemple `-32;18 = Montagne`), puis Commit changes. Ces cases sont prioritaires sur les captures.
+
+## Modifier une case depuis la carte
+
+Cliquez sur une case, puis sur « ✏️ Modifier cette case » dans la barre du bas. Choisissez le terrain, l'icône et/ou ajoutez une note, puis « Envoyer la modification » : GitHub s'ouvre avec la demande déjà remplie, il suffit de cliquer sur « Submit new issue ». Une automatisation (fichier `.github/workflows/edition.yml`) applique la modification et met la carte à jour en une minute environ. Seuls le propriétaire du dépôt et ses collaborateurs (Settings, Collaborators) sont pris en compte.
+
+Les fichiers `terrains-manuels.txt` et `icones-manuelles.txt` de `captures/nouvelles/` gardent la trace de ces corrections ; on peut aussi les modifier à la main.

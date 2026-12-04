@@ -32,6 +32,14 @@
   #zoombtns { position:fixed; right:12px; bottom:12px; z-index:5; display:flex; flex-direction:column; gap:6px; }
   #zoombtns .btn { width:36px; height:36px; padding:0; font-size:18px; }
   #panel { position:fixed; top:54px; right:12px; bottom:64px; width:min(360px,92vw); z-index:5; background:#fffffff2; border:1px solid var(--line); border-radius:12px; padding:12px 14px; overflow:auto; display:none; font-size:13px; }
+  #edit { position:fixed; inset:0; z-index:21; background:#0009; display:flex; align-items:center; justify-content:center; padding:12px; }
+  #edit .cbox { position:relative; background:#fff; border-radius:12px; padding:14px 16px; width:min(96vw,460px); max-height:94vh; overflow:auto; }
+  #edit h2 { margin:0 28px 6px 0; font-size:16px; }
+  #edit h3 { margin:12px 0 4px; font-size:12px; color:var(--muted); text-transform:uppercase; }
+  #edit label { display:block; margin:6px 0; font-size:13px; }
+  #edit select, #edit input { display:block; width:100%; margin-top:2px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; font:inherit; box-sizing:border-box; }
+  #edit .cclose { position:absolute; top:8px; right:8px; padding:2px 8px; }
+  #edit p { font-size:13px; }
   #cave { position:fixed; inset:0; z-index:20; background:#0009; display:flex; align-items:center; justify-content:center; padding:12px; }
   #cave .cbox { position:relative; background:#fff; border-radius:12px; padding:14px 16px; max-width:min(96vw,1000px); max-height:94vh; overflow:auto; }
   #cave h2 { margin:0 28px 4px 0; font-size:16px; }
@@ -75,6 +83,20 @@
 <canvas id="c"></canvas>
 <div id="tip"></div>
 <div id="panel"></div>
+<div id="edit" style="display:none"><div class="cbox">
+  <button class="btn cclose" id="eclose" aria-label="Fermer">✕</button>
+  <h2>Modifier la case <span id="ecase"></span></h2>
+  <p class="muted">Laissez « inchangé » pour ce que vous ne voulez pas modifier. À l'envoi, GitHub s'ouvre avec la demande déjà remplie : cliquez sur « Submit new issue ». La carte se met à jour en une minute environ (réservé aux membres du groupe).</p>
+  <label>Terrain <select id="eterr"></select></label>
+  <label>Icône <select id="eico"><option value="">(inchangée)</option><option value="aucune">Aucune icône</option><option value="bivouac">Bivouac</option><option value="caverne">Entrée de caverne</option><option value="coffre">Coffre</option><option value="coffre_scelle">Coffre scellé</option><option value="coffre_ouvert">Coffre ouvert</option></select></label>
+  <h3>Ajouter une note (facultatif)</h3>
+  <label>Objet <input id="eobj" type="text" placeholder="ex. Clé, parchemin, contenu du coffre"></label>
+  <label>Utilité <input id="eutil" type="text"></label>
+  <label>Statut <input id="estat" type="text"></label>
+  <label>Commentaire <input id="ecom" type="text"></label>
+  <label>Trouvé par <input id="epar" type="text" placeholder="votre nom de joueur"></label>
+  <p><button class="btn" id="esend" style="background:#1f6feb;color:#fff">Envoyer la modification</button></p>
+</div></div>
 <div id="cave" style="display:none"><div class="cbox"><button class="btn cclose" id="cclose" aria-label="Fermer">✕</button><h2 id="ctitle"></h2><p id="ccom" class="muted"></p><img id="cimg" alt=""><p id="clink" class="muted"></p></div></div>
 <div id="info"><span class="muted">Survole une case pour voir son numéro. Molette ou pincement pour zoomer, glisser pour se déplacer.</span></div>
 <div id="zoombtns"><button class="btn" id="zin" aria-label="Zoom avant">+</button><button class="btn" id="zout" aria-label="Zoom arrière">−</button><button class="btn" id="zfit" aria-label="Tout voir" style="font-size:12px">⤢</button></div>
@@ -88,6 +110,7 @@ const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const tip = document.getElementById('tip'), info = document.getElementById('info'), msg = document.getElementById('msg'), panel = document.getElementById('panel');
 let D = null, L = null, img = null, imgOk = false;
 let mode = 'cells', showChg = false, showLnk = true, showIco = true, txtMode = 'num';
+const REPO = 'https://github.com/fabienbelin74/carte-myravande';
 const ICO_NOM = { bivouac: 'Bivouac', caverne: 'Entrée de caverne', coffre: 'Coffre', coffre_scelle: 'Coffre scellé', coffre_ouvert: 'Coffre ouvert' };
 const iconMap = new Map();
 let view = { k: 1, tx: 0, ty: 0 };
@@ -318,7 +341,7 @@ function describe(c) {
     if (nt.x !== c[0] || nt.y !== c[1]) continue;
     body += '<br><b>📝 ' + esc(nt.objet) + '</b>' + (nt.utilite ? ' · ' + esc(nt.utilite) : '') + (nt.statut ? ' · ' + esc(nt.statut) : '') + (nt.commentaire ? '<br><i>' + esc(nt.commentaire) + '</i>' : '') + (nt.par ? '<br><span class="muted">Trouvé par ' + esc(nt.par) + (nt.date ? ' le ' + esc(nt.date) : '') + '</span>' : '');
   }
-  (D.grottes || []).forEach((g, gi) => { if (g.entree && g.entree[0] === c[0] && g.entree[1] === c[1]) body += '<br><b>🕳 Entrée de grotte : ' + esc(g.nom) + '</b> <a href="#" data-cave="' + gi + '">voir la grotte</a>'; });
+  (D.grottes || []).forEach((g, gi) => { if (g.entree && g.entree[0] === c[0] && g.entree[1] === c[1]) body += '<br><b>🕳 Entrée de grotte : ' + esc(g.nom) + '</b>' + (g.case_grotte ? ' (arrive en ' + g.case_grotte.join(';') + ' dans la grotte)' : '') + ' <a href="#" data-cave="' + gi + '">voir la grotte</a>'; });
   const ln = (D.liens || []).filter(l => (l.a[0] === c[0] && l.a[1] === c[1]) || (l.b[0] === c[0] && l.b[1] === c[1]));
   for (const l of ln) {
     const o = (l.a[0] === c[0] && l.a[1] === c[1]) ? l.b : l.a;
@@ -329,7 +352,7 @@ function describe(c) {
 function updateInfo() {
   const c = hover || pinned; if (!c) return;
   const d = describe(c);
-  info.innerHTML = '<b>' + d.head + '</b> · ' + d.body.replace(/<br>/g, ' · ') + (pinned && !hover ? ' <span class="muted">(épinglée)</span>' : '');
+  info.innerHTML = '<b>' + d.head + '</b> · ' + d.body.replace(/<br>/g, ' · ') + (pinned && !hover ? ' <span class="muted">(épinglée)</span>' : '') + ' · <a href="#" data-edit="' + c[0] + ';' + c[1] + '">✏️ Modifier cette case</a>';
 }
 
 function legendHTML() {
@@ -393,7 +416,7 @@ function openCave(i) {
   document.getElementById('ctitle').textContent = g.nom;
   document.getElementById('ccom').textContent = g.commentaire || '';
   document.getElementById('cimg').src = g.image;
-  const cl = document.getElementById('clink'); cl.innerHTML = g.entree ? 'Entrée : <a href="#" data-go="' + g.entree[0] + ';' + g.entree[1] + '">' + g.entree[0] + ';' + g.entree[1] + '</a> sur la carte' : '';
+  const cl = document.getElementById('clink'); cl.innerHTML = g.entree ? 'Entrée : <a href="#" data-go="' + g.entree[0] + ';' + g.entree[1] + '">' + g.entree[0] + ';' + g.entree[1] + '</a> sur la carte' : ''; if (g.case_grotte) cl.innerHTML += ' · correspond à la case <b>' + g.case_grotte.join(';') + '</b> de la grotte';
   document.getElementById('cave').style.display = 'flex';
 }
 function setPanel(which) {
@@ -452,13 +475,37 @@ function bind() {
   document.getElementById('b-jrn').onclick = () => setPanel('jrn');
   document.getElementById('b-not').onclick = () => setPanel('not');
   document.getElementById('b-gro').onclick = () => setPanel('gro');
+  const ed = document.getElementById('edit');
+  const openEdit = cs => {
+    document.getElementById('ecase').textContent = cs; ed.dataset.case = cs;
+    document.getElementById('eterr').innerHTML = '<option value="">(inchangé)</option>' + D.terrains.map(t => t.nom && t.nom.indexOf('Case sombre') !== 0 ? '<option>' + esc(t.nom) + '</option>' : '').join('');
+    for (const id of ['eobj', 'eutil', 'estat', 'ecom']) document.getElementById(id).value = '';
+    document.getElementById('eico').value = '';
+    try { document.getElementById('epar').value = localStorage.getItem('carte_par') || ''; } catch (e) { }
+    ed.style.display = 'flex';
+  };
+  document.getElementById('eclose').onclick = () => ed.style.display = 'none';
+  ed.addEventListener('click', e => { if (e.target === ed) ed.style.display = 'none'; });
+  const editFrom = e => { const a = e.target.closest('a[data-edit]'); if (a) { e.preventDefault(); openEdit(a.dataset.edit); } };
+  info.addEventListener('click', editFrom);
+  document.getElementById('esend').onclick = () => {
+    const v = id => document.getElementById(id).value.replace(/\s+/g, ' ').trim();
+    const L = ['case: ' + ed.dataset.case];
+    if (v('eterr')) L.push('terrain: ' + v('eterr'));
+    if (v('eico')) L.push('icone: ' + v('eico'));
+    if (v('eobj')) L.push('objet: ' + v('eobj'), 'utilite: ' + v('eutil'), 'statut: ' + v('estat'), 'commentaire: ' + v('ecom'));
+    if (v('epar')) { L.push('par: ' + v('epar')); try { localStorage.setItem('carte_par', v('epar')); } catch (e) { } }
+    if (L.length < 2) { alert('Rien à modifier : choisissez un terrain, une icône ou une note.'); return; }
+    window.open(REPO + '/issues/new?title=' + encodeURIComponent('[Carte] ' + ed.dataset.case) + '&body=' + encodeURIComponent(L.join('\n')), '_blank', 'noopener');
+    ed.style.display = 'none';
+  };
   const cave = document.getElementById('cave');
   document.getElementById('cclose').onclick = () => cave.style.display = 'none';
   cave.addEventListener('click', e => {
     if (e.target === cave) { cave.style.display = 'none'; return; }
     const a = e.target.closest('a[data-go]'); if (a) { e.preventDefault(); cave.style.display = 'none'; goTo(a.dataset.go); }
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') cave.style.display = 'none'; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { cave.style.display = 'none'; ed.style.display = 'none'; } });
   const openFrom = e => { const a = e.target.closest('a[data-cave]'); if (a) { e.preventDefault(); openCave(+a.dataset.cave); } };
   panel.addEventListener('click', openFrom); info.addEventListener('click', openFrom);
   panel.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (a) { e.preventDefault(); goTo(a.dataset.go); } });

@@ -1,0 +1,6 @@
+# Cases dont vous imposez l'icône. Une ligne par case : x;y = icône
+# Icônes possibles : bivouac, caverne, coffre, coffre_scelle, coffre_ouvert, aucune (pour retirer l'icône)
+# Ces corrections sont prioritaires : une nouvelle capture ne les écrase pas.
+# Ce fichier est aussi rempli automatiquement par le bouton « Modifier cette case » de la carte.
+# Les lignes qui commencent par # sont ignorées.
+

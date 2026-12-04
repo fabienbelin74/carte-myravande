@@ -1,11 +1,9 @@
 # Liste des grottes. Une ligne par grotte, colonnes séparées par « | » :
-#   Nom | Case de l'entrée (x;y) | Fichier image | Commentaire
+#   Nom | Case de l'entrée (x;y) | Fichier image | Commentaire | Case correspondante dans la grotte (x;y, facultatif)
 # Les images se déposent dans le dossier captures/nouvelles/grottes/ (même procédure que pour les captures de carte).
 # Pour ajouter une grotte : déposez son image dans ce dossier, puis ajoutez une ligne ici (crayon, puis Commit changes).
 # Les lignes qui commencent par # sont ignorées.
 
 Caverne Golem Forever | 17;11 | grotte-golem.png | Coffre ouvert en bas ; point bleu = position du joueur
-Carrefour Mystique | ? | carrefour-mystique.png | Entrée inconnue pour l'instant ; 4 échelles et 2 trous
-Carrefour Mystique | 5;27 | carrefour-mystique.png | Deuxième entrée | 2;6
-Carrefour Mystique | -17;33 | carrefour-mystique.png | Deuxième entrée | -2;6
+Carrefour Mystique | -17;33 | carrefour-mystique.png | 4 échelles et 2 trous | -2;6
 Grotte du dromadaire (carte de Kakita) | -17;-3 | grotte-dromadaire.png | Entrée d'après le tableau des notes (coffre dans la caverne du dromadaire), à confirmer ; coffre en bas
