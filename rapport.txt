@@ -1,2 +1,5 @@
-Terrains manuels appliqués : 18 case(s) modifiée(s).
-Page mise à jour (noms de zones).
+OK      image.png (image, 2026-12-05 estimée) : 3267 identiques sur 3302 comparées, 167 nouvelles, 3267 confirmées, 31 modifiées, 39 non reconnues
+        icônes : 15 nouvelles, 50 confirmées, 8 modifiées, 0 retirées
+Terrains manuels appliqués : 12 case(s) modifiée(s).
+Icônes manuelles appliquées : 1 case(s) modifiée(s).
+Page mise à jour (1 capture(s) intégrée(s)).
