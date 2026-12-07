@@ -70,6 +70,7 @@
   <label class="chk"><input type="checkbox" id="lnk" checked> Tunnels</label>
   <label class="chk"><input type="checkbox" id="ico" checked> Icônes</label>
   <label class="chk"><input type="checkbox" id="ter" checked> Territoires</label>
+  <label class="chk"><input type="checkbox" id="per" checked> Personnages</label>
   <label class="chk">Texte <select id="txt"><option value="num">numéros</option><option value="ter">terrains</option><option value="non">aucun</option></select></label>
   <form id="go" autocomplete="off">
     <input id="q" type="text" placeholder="ex. 5;27" aria-label="Numéro de case">
@@ -110,7 +111,7 @@ const SRC_COLORS = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#0aa
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const tip = document.getElementById('tip'), info = document.getElementById('info'), msg = document.getElementById('msg'), panel = document.getElementById('panel');
 let D = null, L = null, img = null, imgOk = false;
-let mode = 'cells', showChg = false, showLnk = true, showIco = true, showTer = true, txtMode = 'num';
+let mode = 'cells', showChg = false, showLnk = true, showIco = true, showTer = true, showPer = true, txtMode = 'num';
 const REPO = 'https://github.com/fabienbelin74/carte-myravande';
 const ICO_NOM = { bivouac: 'Bivouac', caverne: 'Entrée de caverne', coffre: 'Coffre', coffre_scelle: 'Coffre scellé', coffre_ouvert: 'Coffre ouvert', tunnel: 'Entrée de tunnel', camp_entrainement: 'Camp d\'entraînement', salle_golem: 'Salle de sport de Golem', salle_troll: 'Salle de sport de Troll', portail_bronze: 'Portail de bronze' };
 const iconMap = new Map();
@@ -306,6 +307,24 @@ function draw() {
       drawIcon(ic[2], cx, cy, R * 0.62);
     }
   }
+  if (showPer && mode !== 'img' && D.personnages && D.personnages.length) {
+    const dmax = D.personnages.reduce((m, p) => Math.max(m, (D.sources[p[3]] || {}).date || ''), '');
+    const PC = { bleu: '#1E88E5', rouge: '#E53935', gris: '#37474F' };
+    for (const p of D.personnages) {
+      const [cx, cy] = cellCenter(p[0], p[1]);
+      if (cx < wx0 - R || cx > wx1 + R || cy < wy0 - R || cy > wy1 + R) continue;
+      ctx.globalAlpha = ((D.sources[p[3]] || {}).date || '') === dmax ? 1 : 0.5;
+      if (p[2] === 'marqueur') {
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; const px = cx + R * 0.85 * Math.cos(a), py = cy + R * 0.85 * Math.sin(a); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+        ctx.closePath(); ctx.lineWidth = Math.max(2 / view.k, R * 0.12); ctx.strokeStyle = '#FFC107'; ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(cx, cy, R * 0.3, 0, 7); ctx.fillStyle = PC[p[2]] || '#37474F'; ctx.fill();
+        ctx.lineWidth = Math.max(1 / view.k, R * 0.05); ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
   if (mode !== 'img') {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = '600 ' + (12 / view.k) + 'px system-ui,sans-serif';
@@ -403,6 +422,10 @@ function legendHTML() {
   if (D.icones && D.icones.length) {
     const ci = {}; D.icones.forEach(i => ci[i[2]] = (ci[i[2]] || 0) + 1);
     h += '<h3>Icônes</h3><table><tr><th>Type</th><th>Nombre</th></tr>' + Object.keys(ICO_NOM).map(k => '<tr><td>' + ICO_NOM[k] + '</td><td>' + (ci[k] || 0) + '</td></tr>').join('') + '</table>';
+  }
+  if (D.personnages && D.personnages.length) {
+    const cp = {}; D.personnages.forEach(p => cp[p[2]] = (cp[p[2]] || 0) + 1);
+    h += '<h3>Personnages (positions connues)</h3><p class="muted">Bleus : ' + (cp.bleu || 0) + ' · Rouges : ' + (cp.rouge || 0) + ' · Gris : ' + (cp.gris || 0) + ' · Marqueurs jaunes : ' + (cp.marqueur || 0) + '. Les positions les plus récentes sont en couleur pleine, les plus anciennes en transparence.</p>';
   }
   if (D.territoires && D.territoires.length) {
     h += '<h3>Territoires</h3><table><tr><th>Nom</th><th>Cases</th></tr>' + D.territoires.map(T => '<tr><td>' + esc(T.nom) + '</td><td>' + T.cases.length + '</td></tr>').join('') + '</table>';
@@ -525,6 +548,7 @@ function bind() {
     };
   });
   document.getElementById('ico').onchange = e => { showIco = e.target.checked; draw(); };
+  document.getElementById('per').onchange = e => { showPer = e.target.checked; draw(); };
   document.getElementById('ter').onchange = e => { showTer = e.target.checked; draw(); };
   document.getElementById('txt').onchange = e => { txtMode = e.target.value; draw(); };
   document.getElementById('lnk').onchange = e => { showLnk = e.target.checked; draw(); };

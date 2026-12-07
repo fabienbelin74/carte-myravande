@@ -335,6 +335,40 @@ def appliquer_territoires():
     return True
 
 
+DONNEES = {'noms-des-zones.txt', 'notes-des-cases.txt', 'liste-des-grottes.txt', 'terrains-manuels.txt', 'icones-manuelles.txt',
+           'noms-des-terrains.txt', 'liens-manuels.txt', 'territoires.txt'}
+
+
+def est_svg(f):
+    """Fichier .txt/.svg/.html contenant la carte SVG exportée du jeu (et pas l'un des fichiers de données)."""
+    if f in DONNEES or not f.lower().endswith(('.txt', '.svg', '.html', '.htm')):
+        return False
+    try:
+        with open(os.path.join(NOUV, f), encoding='utf-8', errors='ignore') as h:
+            return '<svg' in h.read(3000)
+    except OSError:
+        return False
+
+
+def traiter_svg(f, nom, date, est):
+    """Importe la carte SVG exportée du jeu : terrains, brouillard, icônes, liens, territoires, personnages (le plus récent l'emporte)."""
+    import importer_svg
+    texte = open(os.path.join(NOUV, f), encoding='utf-8', errors='ignore').read()
+    svg = importer_svg.lire(texte)
+    p = os.path.join(DEPOT, 'carte.json')
+    j = json.load(open(p, encoding='utf-8'))
+    j['sources'].append({'nom': nom, 'date': date, 'date_estimee': est, 'fichier': f})
+    idx = len(j['sources']) - 1
+    st = importer_svg.integrer(j, svg, idx, date)
+    j.setdefault('journal', []).append({'image': f, 'nom': nom, 'date': date, 'type': 'svg', 'statut': 'OK', 'cases': st})
+    json.dump(j, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    if importer_svg.territoires_txt(svg, os.path.join(NOUV, 'territoires.txt')):
+        appliquer_territoires()
+    print('OK      %s (%s, %s%s) : %d nouvelles cases, %d confirmées, %d modifiées, %d personnages'
+          % (f, nom, date, ' estimée' if est else '', st['nouvelles'], st['confirmees'], st['modifiees'], st['personnages']))
+    return True
+
+
 def main():
     zones = appliquer_zones()
     zones = appliquer_notes() or zones
@@ -342,7 +376,7 @@ def main():
     zones = appliquer_noms_terrains() or zones
     zones = appliquer_territoires() or zones
     zones = appliquer_liens_manuels() or zones
-    imgs = sorted(f for f in os.listdir(NOUV) if f.lower().endswith(EXT))
+    imgs = sorted(f for f in os.listdir(NOUV) if f.lower().endswith(EXT) or est_svg(f))
     if not imgs:
         zones = appliquer_manuels() or zones
         zones = appliquer_icones_manuelles() or zones
@@ -356,6 +390,14 @@ def main():
     ok = 0
     for nom, date, est, f in items:
         src = os.path.join(NOUV, f)
+        if est_svg(f):
+            try:
+                traiter_svg(f, nom, date, est)
+                shutil.move(src, os.path.join(ARCH, f)); ok += 1
+            except Exception as e:
+                print('REFUSÉ  %s : %s' % (f, e))
+                shutil.move(src, os.path.join(REFU, f))
+            continue
         cmd = [sys.executable, '-I', os.path.join(ICI, 'maj_carte.py'), '--depot', DEPOT, '--image', src, '--nom', nom, '--date', date]
         if est:
             cmd.append('--date-estimee')

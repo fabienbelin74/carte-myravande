@@ -85,3 +85,8 @@ Ouvrez `captures/nouvelles/terrains-manuels.txt` (crayon), ajoutez une ligne `x;
 Cliquez sur une case, puis sur « ✏️ Modifier cette case » dans la barre du bas. Choisissez le terrain, l'icône et/ou ajoutez une note, puis « Envoyer la modification » : GitHub s'ouvre avec la demande déjà remplie, il suffit de cliquer sur « Submit new issue ». Une automatisation (fichier `.github/workflows/edition.yml`) applique la modification et met la carte à jour en une minute environ. Seuls le propriétaire du dépôt et ses collaborateurs (Settings, Collaborators) sont pris en compte.
 
 Les fichiers `terrains-manuels.txt` et `icones-manuelles.txt` de `captures/nouvelles/` gardent la trace de ces corrections ; on peut aussi les modifier à la main.
+
+## Importer la carte SVG du jeu (méthode exacte)
+1. Dans le jeu, ouvrir l'Inspecteur (F12), clic droit sur la balise `<svg class="carte-svg">` → Copier → HTML externe.
+2. Coller dans un fichier texte nommé `AAAA-MM-JJ_Pseudo.txt` et le déposer dans `captures/nouvelles/`.
+3. La carte met à jour terrains, brouillard, icônes, coffres, tunnels, tyroliennes, territoires fermés et positions des personnages (le plus récent l'emporte).
