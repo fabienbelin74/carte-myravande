@@ -1,5 +1,5 @@
-OK      image.png (image, 2026-12-05 estimée) : 3267 identiques sur 3302 comparées, 167 nouvelles, 3267 confirmées, 31 modifiées, 39 non reconnues
-        icônes : 15 nouvelles, 50 confirmées, 8 modifiées, 0 retirées
-Terrains manuels appliqués : 12 case(s) modifiée(s).
-Icônes manuelles appliquées : 1 case(s) modifiée(s).
+OK      Map Michael 7 dec avec tyrolienne des braves.png (Map Michael 7 dec avec tyrolienne des braves, 2026-12-08 estimée) : 1838 identiques sur 1882 comparées, 36 nouvelles, 1818 confirmées, 45 modifiées, 84 non reconnues
+        icônes : 21 nouvelles, 24 confirmées, 2 modifiées, 41 retirées
+Terrains manuels appliqués : 2 case(s) modifiée(s).
+Icônes manuelles appliquées : 6 case(s) modifiée(s).
 Page mise à jour (1 capture(s) intégrée(s)).
