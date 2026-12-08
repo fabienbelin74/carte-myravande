@@ -30,3 +30,4 @@
 25;-31 = caverne
 -35;41 = portail_bronze
 46;-16 = portail_bronze
+40;-16 = bivouac

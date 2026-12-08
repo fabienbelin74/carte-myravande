@@ -24,3 +24,4 @@
 # Autres
 -20;-62 = Barrière
 -17;-13 = Sable
+40;-16 = Case spéciale
