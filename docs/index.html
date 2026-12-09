@@ -313,14 +313,14 @@ function draw() {
     for (const p of D.personnages) {
       const [cx, cy] = cellCenter(p[0], p[1]);
       if (cx < wx0 - R || cx > wx1 + R || cy < wy0 - R || cy > wy1 + R) continue;
-      ctx.globalAlpha = ((D.sources[p[3]] || {}).date || '') === dmax ? 1 : 0.5;
+      const frais = ((D.sources[p[3]] || {}).date || '') === dmax; ctx.globalAlpha = frais ? 1 : 0.8;
       if (p[2] === 'marqueur') {
         ctx.beginPath();
         for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; const px = cx + R * 0.85 * Math.cos(a), py = cy + R * 0.85 * Math.sin(a); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
         ctx.closePath(); ctx.lineWidth = Math.max(2 / view.k, R * 0.12); ctx.strokeStyle = '#FFC107'; ctx.stroke();
       } else {
-        ctx.beginPath(); ctx.arc(cx, cy, R * 0.3, 0, 7); ctx.fillStyle = PC[p[2]] || '#37474F'; ctx.fill();
-        ctx.lineWidth = Math.max(1 / view.k, R * 0.05); ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, R * 0.34, 0, 7); ctx.fillStyle = PC[p[2]] || '#37474F'; ctx.fill();
+        ctx.lineWidth = Math.max(1.5 / view.k, R * 0.08); ctx.strokeStyle = frais ? '#fff' : 'rgba(0,0,0,.6)'; ctx.stroke();
       }
       ctx.globalAlpha = 1;
     }
@@ -410,7 +410,9 @@ function describe(c) {
 function updateInfo() {
   const c = hover || pinned; if (!c) return;
   const d = describe(c);
-  info.innerHTML = '<b>' + d.head + '</b> · ' + d.body.replace(/<br>/g, ' · ') + (pinned && !hover ? ' <span class="muted">(épinglée)</span>' : '') + (pinned ? ' · <a href="#" data-edit="' + pinned[0] + ';' + pinned[1] + '">✏️ Modifier la case épinglée ' + pinned[0] + ';' + pinned[1] + '</a>' : ' · <span class="muted">cliquez sur la case pour pouvoir la modifier</span>');
+  const pp = (D.personnages || []).filter(q => q[0] === c[0] && q[1] === c[1] && q[2] !== 'marqueur');
+  const ptxt = pp.map(q => ' · <b>Personnage ' + q[2] + '</b> <span class="muted">(vu le ' + fdate((D.sources[q[3]] || {}).date) + ')</span>').join('');
+  info.innerHTML = '<b>' + d.head + '</b> · ' + d.body.replace(/<br>/g, ' · ') + ptxt + (pinned && !hover ? ' <span class="muted">(épinglée)</span>' : '') + (pinned ? ' · <a href="#" data-edit="' + pinned[0] + ';' + pinned[1] + '">✏️ Modifier la case épinglée ' + pinned[0] + ';' + pinned[1] + '</a>' : ' · <span class="muted">cliquez sur la case pour pouvoir la modifier</span>');
 }
 
 function legendHTML() {
@@ -425,7 +427,7 @@ function legendHTML() {
   }
   if (D.personnages && D.personnages.length) {
     const cp = {}; D.personnages.forEach(p => cp[p[2]] = (cp[p[2]] || 0) + 1);
-    h += '<h3>Personnages (positions connues)</h3><p class="muted">Bleus : ' + (cp.bleu || 0) + ' · Rouges : ' + (cp.rouge || 0) + ' · Gris : ' + (cp.gris || 0) + ' · Marqueurs jaunes : ' + (cp.marqueur || 0) + '. Les positions les plus récentes sont en couleur pleine, les plus anciennes en transparence.</p>';
+    h += '<h3>Personnages (positions connues)</h3><p class="muted">Bleus : ' + (cp.bleu || 0) + ' · Rouges : ' + (cp.rouge || 0) + ' · Gris : ' + (cp.gris || 0) + ' · Marqueurs jaunes : ' + (cp.marqueur || 0) + '. Contour blanc : positions de la mise à jour la plus récente ; contour sombre : positions plus anciennes (cases que le dernier envoi ne voyait pas). Survolez une case pour voir la date.</p>';
   }
   if (D.territoires && D.territoires.length) {
     h += '<h3>Territoires</h3><table><tr><th>Nom</th><th>Cases</th></tr>' + D.territoires.map(T => '<tr><td>' + esc(T.nom) + '</td><td>' + T.cases.length + '</td></tr>').join('') + '</table>';
