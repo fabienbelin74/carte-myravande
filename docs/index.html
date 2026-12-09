@@ -71,6 +71,7 @@
   <label class="chk"><input type="checkbox" id="ico" checked> Icônes</label>
   <label class="chk"><input type="checkbox" id="ter" checked> Territoires</label>
   <label class="chk"><input type="checkbox" id="per" checked> Personnages</label>
+  <label class="chk"><input type="checkbox" id="nom" checked> Noms</label>
   <label class="chk">Texte <select id="txt"><option value="num">numéros</option><option value="ter">terrains</option><option value="non">aucun</option></select></label>
   <form id="go" autocomplete="off">
     <input id="q" type="text" placeholder="ex. 5;27" aria-label="Numéro de case">
@@ -111,7 +112,7 @@ const SRC_COLORS = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#0aa
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const tip = document.getElementById('tip'), info = document.getElementById('info'), msg = document.getElementById('msg'), panel = document.getElementById('panel');
 let D = null, L = null, img = null, imgOk = false;
-let mode = 'cells', showChg = false, showLnk = true, showIco = true, showTer = true, showPer = true, txtMode = 'num';
+let mode = 'cells', showChg = false, showLnk = true, showIco = true, showTer = true, showPer = true, showNoms = true, txtMode = 'num';
 const REPO = 'https://github.com/fabienbelin74/carte-myravande';
 const ICO_NOM = { bivouac: 'Bivouac', caverne: 'Entrée de caverne', coffre: 'Coffre', coffre_scelle: 'Coffre scellé', coffre_ouvert: 'Coffre ouvert', tunnel: 'Entrée de tunnel', camp_entrainement: 'Camp d\'entraînement', salle_golem: 'Salle de sport de Golem', salle_troll: 'Salle de sport de Troll', portail_bronze: 'Portail de bronze' };
 const iconMap = new Map();
@@ -322,8 +323,8 @@ function draw() {
         ctx.beginPath(); ctx.arc(cx, cy, R * 0.34, 0, 7); ctx.fillStyle = PC[p[2]] || '#37474F'; ctx.fill();
         ctx.lineWidth = Math.max(1.5 / view.k, R * 0.08); ctx.strokeStyle = frais ? '#fff' : 'rgba(0,0,0,.6)'; ctx.stroke();
       }
-      if (p[4] && R * view.k > 24) {
-        ctx.font = '600 ' + (11 / view.k) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      if (p[4] && showNoms && R * view.k > 11) {
+        ctx.font = '600 ' + (10.5 / view.k) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
         ctx.lineWidth = 3 / view.k; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(p[4].nom, cx, cy + R * 0.4); ctx.fillStyle = '#111'; ctx.fillText(p[4].nom, cx, cy + R * 0.4);
       }
       ctx.globalAlpha = 1;
@@ -397,6 +398,11 @@ function describe(c) {
     body += '<br><span style="color:#ffb27a">Avant : ' + swatch(h[0], false) + tname(h[0]) + ' (' + srcLabel(h[1]) + ')</span>';
   }
   for (const T of (D.territoires || [])) if (T.set.has(key(c[0], c[1]))) body += '<br><b>Territoire : ' + esc(T.nom) + '</b>';
+  for (const q of (D.personnages || [])) {
+    if (q[0] !== c[0] || q[1] !== c[1] || q[2] === 'marqueur') continue;
+    const det = q[4] ? [q[4].joueur, q[4].rang, q[4].xp ? q[4].xp + ' XP' : ''].filter(Boolean).map(esc).join(' · ') : '';
+    body += '<br><b>' + (q[4] ? '⚔ ' + esc(q[4].nom) : 'Personnage ' + q[2]) + '</b> <span style="color:' + (q[2] === 'rouge' ? '#ff8a80' : q[2] === 'bleu' ? '#82b1ff' : '#ccc') + '">(' + (q[2] === 'bleu' ? 'Golems' : q[2] === 'rouge' ? 'Trolls' : q[2]) + ')</span>' + (det ? '<br>' + det : '') + '<br><span style="opacity:.7">vu le ' + fdate((D.sources[q[3]] || {}).date) + '</span>';
+  }
   const icn = iconMap.get(key(c[0], c[1]));
   if (icn) body += '<br><b>' + ICO_NOM[icn] + '</b>';
   for (const nt of (D.notes || [])) {
@@ -414,9 +420,7 @@ function describe(c) {
 function updateInfo() {
   const c = hover || pinned; if (!c) return;
   const d = describe(c);
-  const pp = (D.personnages || []).filter(q => q[0] === c[0] && q[1] === c[1] && q[2] !== 'marqueur');
-  const ptxt = pp.map(q => ' · <b>' + (q[4] ? esc(q[4].nom) : 'Personnage ' + q[2]) + '</b> <span class="muted">(' + q[2] + (q[4] ? ' · ' + [q[4].joueur, q[4].rang, q[4].xp].filter(Boolean).map(esc).join(' · ') : '') + ' · vu le ' + fdate((D.sources[q[3]] || {}).date) + ')</span>').join('');
-  info.innerHTML = '<b>' + d.head + '</b> · ' + d.body.replace(/<br>/g, ' · ') + ptxt + (pinned && !hover ? ' <span class="muted">(épinglée)</span>' : '') + (pinned ? ' · <a href="#" data-edit="' + pinned[0] + ';' + pinned[1] + '">✏️ Modifier la case épinglée ' + pinned[0] + ';' + pinned[1] + '</a>' : ' · <span class="muted">cliquez sur la case pour pouvoir la modifier</span>');
+  info.innerHTML = '<b>' + d.head + '</b> · ' + d.body.replace(/<br>/g, ' · ') + (pinned && !hover ? ' <span class="muted">(épinglée)</span>' : '') + (pinned ? ' · <a href="#" data-edit="' + pinned[0] + ';' + pinned[1] + '">✏️ Modifier la case épinglée ' + pinned[0] + ';' + pinned[1] + '</a>' : ' · <span class="muted">cliquez sur la case pour pouvoir la modifier</span>');
 }
 
 function legendHTML() {
@@ -431,7 +435,7 @@ function legendHTML() {
   }
   if (D.personnages && D.personnages.length) {
     const cp = {}; D.personnages.forEach(p => cp[p[2]] = (cp[p[2]] || 0) + 1);
-    h += '<h3>Personnages (positions connues)</h3><p class="muted">Bleus : ' + (cp.bleu || 0) + ' · Rouges : ' + (cp.rouge || 0) + ' · Gris : ' + (cp.gris || 0) + ' · Marqueurs jaunes : ' + (cp.marqueur || 0) + '. Contour blanc : positions de la mise à jour la plus récente ; contour sombre : positions plus anciennes (cases que le dernier envoi ne voyait pas). Survolez une case pour voir la date.</p>';
+    h += '<h3>Personnages (positions connues)</h3><p class="muted">Bleus : ' + (cp.bleu || 0) + ' · Rouges : ' + (cp.rouge || 0) + ' · Gris : ' + (cp.gris || 0) + ' · Marqueurs jaunes : ' + (cp.marqueur || 0) + '. Les noms s\'affichent sous les points en zoomant, et au survol d\'une case. Contour blanc : positions de la mise à jour la plus récente ; contour sombre : positions plus anciennes (cases que le dernier envoi ne voyait pas). Survolez une case pour voir la date.</p>';
   }
   if (D.territoires && D.territoires.length) {
     h += '<h3>Territoires</h3><table><tr><th>Nom</th><th>Cases</th></tr>' + D.territoires.map(T => '<tr><td>' + esc(T.nom) + '</td><td>' + T.cases.length + '</td></tr>').join('') + '</table>';
@@ -558,6 +562,7 @@ function bind() {
     };
   });
   document.getElementById('ico').onchange = e => { showIco = e.target.checked; draw(); };
+  document.getElementById('nom').onchange = e => { showNoms = e.target.checked; draw(); };
   document.getElementById('per').onchange = e => { showPer = e.target.checked; draw(); };
   document.getElementById('ter').onchange = e => { showTer = e.target.checked; draw(); };
   document.getElementById('txt').onchange = e => { txtMode = e.target.value; draw(); };
