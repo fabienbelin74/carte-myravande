@@ -322,6 +322,10 @@ function draw() {
         ctx.beginPath(); ctx.arc(cx, cy, R * 0.34, 0, 7); ctx.fillStyle = PC[p[2]] || '#37474F'; ctx.fill();
         ctx.lineWidth = Math.max(1.5 / view.k, R * 0.08); ctx.strokeStyle = frais ? '#fff' : 'rgba(0,0,0,.6)'; ctx.stroke();
       }
+      if (p[4] && R * view.k > 24) {
+        ctx.font = '600 ' + (11 / view.k) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.lineWidth = 3 / view.k; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(p[4].nom, cx, cy + R * 0.4); ctx.fillStyle = '#111'; ctx.fillText(p[4].nom, cx, cy + R * 0.4);
+      }
       ctx.globalAlpha = 1;
     }
   }
@@ -411,7 +415,7 @@ function updateInfo() {
   const c = hover || pinned; if (!c) return;
   const d = describe(c);
   const pp = (D.personnages || []).filter(q => q[0] === c[0] && q[1] === c[1] && q[2] !== 'marqueur');
-  const ptxt = pp.map(q => ' · <b>Personnage ' + q[2] + '</b> <span class="muted">(vu le ' + fdate((D.sources[q[3]] || {}).date) + ')</span>').join('');
+  const ptxt = pp.map(q => ' · <b>' + (q[4] ? esc(q[4].nom) : 'Personnage ' + q[2]) + '</b> <span class="muted">(' + q[2] + (q[4] ? ' · ' + [q[4].joueur, q[4].rang, q[4].xp].filter(Boolean).map(esc).join(' · ') : '') + ' · vu le ' + fdate((D.sources[q[3]] || {}).date) + ')</span>').join('');
   info.innerHTML = '<b>' + d.head + '</b> · ' + d.body.replace(/<br>/g, ' · ') + ptxt + (pinned && !hover ? ' <span class="muted">(épinglée)</span>' : '') + (pinned ? ' · <a href="#" data-edit="' + pinned[0] + ';' + pinned[1] + '">✏️ Modifier la case épinglée ' + pinned[0] + ';' + pinned[1] + '</a>' : ' · <span class="muted">cliquez sur la case pour pouvoir la modifier</span>');
 }
 
