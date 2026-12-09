@@ -48,6 +48,14 @@ def _attr(a, n):
 
 
 def lire(texte):
+    noms = []
+    mn = re.search(r'<!--PERSOS:(.*?)-->', texte, re.S)
+    if mn:
+        try:
+            import json as _json
+            noms = [d for d in _json.loads(mn.group(1)) if isinstance(d, dict) and 'x' in d and 'y' in d and d.get('nom')]
+        except Exception:
+            noms = []
     t = re.sub(r'<image\b[^>]*>', '', texte)
     if '<svg' not in t:
         raise ValueError('pas un SVG')
@@ -58,7 +66,7 @@ def lire(texte):
         if d:
             paths.append((a, d, m.start()))
     res = {'couleurs': {}, 'brouillard': set(), 'tunnel_entrees': set(), 'liens_tunnel': [], 'liens_tyro': [],
-           'contours': {}, 'coffres': {}, 'personnages': []}
+           'contours': {}, 'coffres': {}, 'personnages': [], 'noms': noms}
     # --- cases par couleur
     for a, d, pos in paths:
         if 'stroke="rgba(0, 0, 0, 0.3)"' in a and 'stroke-width="0.6"' in a:
@@ -274,10 +282,23 @@ def integrer(j, svg, src_idx, date, prot_terrain=frozenset(), prot_icone=frozens
         garde = (c not in vus) or (c in brou) or date < dsrc(p[3])
         if garde:
             pers.append(p)
-    pers += [[x, y, typ, src_idx] for x, y, typ in svg['personnages'] if (x, y) not in brou]
-    # personnages vus dans le brouillard : on les garde seulement s'il n'y a rien de plus récent
-    j['personnages'] = sorted(set(map(tuple, pers)))
-    j['personnages'] = [list(p) for p in j['personnages']]
+    noms = {}
+    for d in svg.get('noms', []):
+        try:
+            noms[(int(d['x']), int(d['y']))] = {k: str(d[k])[:60] for k in ('nom', 'joueur', 'rang', 'xp') if d.get(k) not in (None, '')}
+        except (ValueError, TypeError):
+            pass
+    for x, y, typ in svg['personnages']:
+        if (x, y) in brou:
+            continue
+        e = [x, y, typ, src_idx]
+        if typ != 'marqueur' and (x, y) in noms:
+            e.append(noms[(x, y)])
+        pers.append(e)
+    uniq = {}
+    for e in pers:
+        uniq[(e[0], e[1], e[2], e[3])] = e
+    j['personnages'] = sorted(uniq.values(), key=lambda e: (e[0], e[1], e[2], e[3]))
     st['personnages'] = len([p for p in j['personnages'] if p[3] == src_idx])
     return st
 
