@@ -335,6 +335,40 @@ def appliquer_territoires():
     return True
 
 
+def _sauvegarde():
+    """Copie de carte/ avant intégration d'une capture, pour pouvoir annuler si le résultat est incohérent."""
+    tmp = os.path.join(ICI, '.sauvegarde_carte')
+    shutil.rmtree(tmp, ignore_errors=True)
+    shutil.copytree(DEPOT, tmp)
+    return tmp
+
+
+def _restaurer(tmp):
+    shutil.rmtree(DEPOT, ignore_errors=True)
+    shutil.copytree(tmp, DEPOT)
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _verifier_apres_import(tmp, c):
+    """Détecte une capture mal recalée : beaucoup de cases modifiées, ou des cases bien en dehors du monde déjà connu."""
+    try:
+        avant = json.load(open(os.path.join(tmp, 'carte.json'), encoding='utf-8'))['cells']
+        apres = json.load(open(os.path.join(DEPOT, 'carte.json'), encoding='utf-8'))['cells']
+    except Exception:
+        return None
+    tot = c['confirmees'] + c['modifiees']
+    if tot and c['modifiees'] > 0.08 * tot and c['modifiees'] > 40:
+        return '%d cases modifiées sur %d comparées' % (c['modifiees'], tot)
+    if len(avant) > 3000:
+        xs = [a[0] for a in avant]; ys = [a[1] for a in avant]
+        x0, x1, y0, y1 = min(xs) - 4, max(xs) + 4, min(ys) - 4, max(ys) + 4
+        vus = {(a[0], a[1]) for a in avant}
+        dehors = sum(1 for a in apres if (a[0], a[1]) not in vus and not (x0 <= a[0] <= x1 and y0 <= a[1] <= y1))
+        if dehors > 15:
+            return '%d nouvelles cases en dehors du monde connu' % dehors
+    return None
+
+
 DONNEES = {'noms-des-zones.txt', 'notes-des-cases.txt', 'liste-des-grottes.txt', 'terrains-manuels.txt', 'icones-manuelles.txt',
            'noms-des-terrains.txt', 'liens-manuels.txt', 'territoires.txt'}
 
@@ -357,9 +391,14 @@ def traiter_svg(f, nom, date, est):
     svg = importer_svg.lire(texte)
     p = os.path.join(DEPOT, 'carte.json')
     j = json.load(open(p, encoding='utf-8'))
-    j['sources'].append({'nom': nom, 'date': date, 'date_estimee': est, 'fichier': f})
+    j['sources'].append({'nom': nom, 'date': date, 'date_estimee': est, 'fichier': f, 'svg': True})
     idx = len(j['sources']) - 1
-    st = importer_svg.integrer(j, svg, idx, date)
+    def coords(nom_fichier):
+        f2 = os.path.join(NOUV, nom_fichier)
+        if not os.path.exists(f2):
+            return frozenset()
+        return frozenset((int(a), int(b)) for a, b in re.findall(r'^\s*(-?\d+)\s*;\s*(-?\d+)\s*=', open(f2, encoding='utf-8').read(), re.M))
+    st = importer_svg.integrer(j, svg, idx, date, coords('terrains-manuels.txt'), coords('icones-manuelles.txt'))
     j.setdefault('journal', []).append({'image': f, 'nom': nom, 'date': date, 'type': 'svg', 'statut': 'OK', 'cases': st})
     json.dump(j, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     if importer_svg.territoires_txt(svg, os.path.join(NOUV, 'territoires.txt')):
@@ -370,6 +409,7 @@ def traiter_svg(f, nom, date, est):
 
 
 def main():
+    os.makedirs(ARCH, exist_ok=True); os.makedirs(REFU, exist_ok=True)
     zones = appliquer_zones()
     zones = appliquer_notes() or zones
     zones = appliquer_grottes() or zones
@@ -401,6 +441,7 @@ def main():
         cmd = [sys.executable, '-I', os.path.join(ICI, 'maj_carte.py'), '--depot', DEPOT, '--image', src, '--nom', nom, '--date', date]
         if est:
             cmd.append('--date-estimee')
+        sauve = _sauvegarde()
         r = subprocess.run(cmd, capture_output=True, text=True)
         try:
             log = json.loads(r.stdout[r.stdout.index('{'):r.stdout.rindex('}') + 1])
@@ -408,6 +449,12 @@ def main():
             log = {}
         if r.returncode == 0 and log.get('statut') == 'OK':
             c = log['cases']; d = log['decalage_cases']
+            raison = _verifier_apres_import(sauve, c)
+            if raison:
+                _restaurer(sauve)
+                print('REFUSÉ  %s : capture incohérente avec la carte (%s). La carte n\'a pas été modifiée.' % (f, raison))
+                shutil.move(src, os.path.join(REFU, f))
+                continue
             print('OK      %s (%s, %s%s) : %d identiques sur %d comparées, %d nouvelles, %d confirmées, %d modifiées, %d non reconnues'
                   % (f, nom, date, ' estimée' if est else '', d['identiques'], d['cases_comparees'], c['nouvelles'], c['confirmees'], c['modifiees'], log.get('cases_non_reconnues', 0)))
             ic = log.get('icones')
@@ -419,6 +466,7 @@ def main():
         else:
             print('REFUSÉ  %s : %s' % (f, (r.stderr.strip().splitlines() or ['erreur inconnue'])[-1]))
             shutil.move(src, os.path.join(REFU, f))
+    shutil.rmtree(os.path.join(ICI, '.sauvegarde_carte'), ignore_errors=True)
     man = appliquer_manuels()
     man = appliquer_icones_manuelles() or man
     if ok or zones or man:

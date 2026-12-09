@@ -444,12 +444,16 @@ function journalHTML() {
   let h = '<h2>Journal des mises à jour</h2>';
   h += '<div class="entry"><b>Fusion initiale</b><br><span class="muted">Map_AurA + Map_Olaf (17/11/2026)</span></div>';
   for (const e of D.journal || []) {
-    h += '<div class="entry"><b>' + esc(e.nom) + ' · ' + fdate(e.date) + '</b> <span class="' + (e.statut === 'OK' ? 'ok' : '') + '">' + esc(e.statut) + '</span><br>'
-      + '<span class="muted">' + esc(e.fichier) + '</span><br>'
-      + 'Échelle ×' + e.echelle.toFixed(3) + ' · hexagone de ' + e.hex_px.toFixed(1) + ' px<br>'
-      + 'Recalage : ' + e.identiques + ' / ' + e.comparees + ' cases identiques (' + Math.round(100 * e.identiques / Math.max(e.comparees, 1)) + ' %)<br>'
-      + '<b>' + e.nouvelles + '</b> nouvelles · ' + e.confirmees + ' confirmées · <b>' + e.modifiees + '</b> modifiées'
-      + (e.non_reconnues ? ' · ' + e.non_reconnues + ' non reconnues' : '') + '</div>';
+    const c = e.cases || {};
+    const d = e.decalage_cases || {};
+    h += '<div class="entry"><b>' + esc(e.nom || '?') + ' · ' + fdate(e.date) + '</b> <span class="' + (e.statut === 'OK' ? 'ok' : '') + '">' + esc(e.statut || '') + '</span><br>'
+      + '<span class="muted">' + esc(e.image || e.fichier || '') + (e.type === 'svg' ? ' (carte exportée du jeu)' : '') + '</span><br>';
+    if (e.type !== 'svg' && e.echelle_finale) {
+      h += 'Échelle ×' + Number(e.echelle_finale).toFixed(3) + (e.hex_hauteur_px ? ' · hexagone de ' + Number(e.hex_hauteur_px).toFixed(1) + ' px' : '') + '<br>';
+      if (d.cases_comparees) h += 'Recalage : ' + d.identiques + ' / ' + d.cases_comparees + ' cases identiques (' + Math.round(100 * d.identiques / Math.max(d.cases_comparees, 1)) + ' %)<br>';
+    }
+    h += '<b>' + (c.nouvelles || 0) + '</b> nouvelles · ' + (c.confirmees || 0) + ' confirmées · <b>' + (c.modifiees || 0) + '</b> modifiées'
+      + (e.cases_non_reconnues ? ' · ' + e.cases_non_reconnues + ' non reconnues' : '') + '</div>';
   }
   h += '<p class="muted">« Modifiées » : le terrain a changé ; l\'ancienne valeur est gardée (case entourée en orange avec « Changements »).</p>';
   return h;

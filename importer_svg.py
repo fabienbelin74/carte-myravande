@@ -165,10 +165,14 @@ def _cases_du_territoire(groupes):
     return dedans
 
 
-def integrer(j, svg, src_idx, date):
+def integrer(j, svg, src_idx, date, prot_terrain=frozenset(), prot_icone=frozenset()):
     """Fusionne la carte SVG lue (dict de lire()) dans le dict carte.json. Le plus récent l'emporte ; l'ancien terrain va dans l'historique."""
     def dsrc(i):
         return j['sources'][i].get('date') or '0000-00-00'
+
+    def bat(i):
+        """Cette carte du jeu (données exactes) l'emporte sur une capture d'écran, même plus récente ; contre une autre carte du jeu, le plus récent gagne."""
+        return (not j['sources'][i].get('svg')) or date >= dsrc(i)
     st = dict(nouvelles=0, confirmees=0, modifiees=0, ignorees_plus_anciennes=0, inconnues=0)
     cells = {(c[0], c[1]): c for c in j['cells']}
     brou = svg['brouillard']
@@ -186,11 +190,13 @@ def integrer(j, svg, src_idx, date):
                 st['inconnues'] += len(g); continue
             for p in g:
                 vus.add(p)
+                if p in prot_terrain:
+                    continue            # terrain imposé à la main : l'import n'y touche pas
                 fog = 1 if p in brou else 0
                 rec = cells.get(p)
                 if rec is None:
                     cells[p] = [p[0], p[1], t, src_idx, fog]; st['nouvelles'] += 1; continue
-                newer = date >= dsrc(rec[3])
+                newer = bat(rec[3])
                 if rec[2] == t:
                     st['confirmees'] += 1
                     if newer:
@@ -227,13 +233,15 @@ def integrer(j, svg, src_idx, date):
         nouv[p] = 'coffre_ouvert'
     for p, typ in nouv.items():
         ex = ic.get(p)
-        if ex is None or date >= dsrc(ex[3]) if ex is not None and len(ex) > 3 else True:
+        if p in prot_icone:
+            continue
+        if ex is None or len(ex) < 4 or bat(ex[3]):
             ic[p] = [p[0], p[1], typ, src_idx]
     # une icône disparue de la case (visible, non brouillard) est retirée seulement si la case est vue dans cette carte et plus récente
     for p in list(ic):
-        if p in vus and p not in nouv and p not in brou:
+        if p in vus and p not in nouv and p not in prot_icone:
             e = ic[p]
-            if date >= dsrc(e[3] if len(e) > 3 else 0) and e[2] in ('bivouac', 'caverne', 'tunnel', 'portail_bronze', 'coffre', 'coffre_scelle', 'coffre_ouvert'):
+            if bat(e[3] if len(e) > 3 else 0) and e[2] in ('bivouac', 'caverne', 'tunnel', 'portail_bronze', 'coffre', 'coffre_scelle', 'coffre_ouvert'):
                 del ic[p]
     j['icones'] = sorted(ic.values())
     # --- liens
