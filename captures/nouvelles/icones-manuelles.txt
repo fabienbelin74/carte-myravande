@@ -31,3 +31,4 @@
 -35;41 = portail_bronze
 46;-16 = portail_bronze
 40;-16 = bivouac
+8;0 = coffre_scelle
