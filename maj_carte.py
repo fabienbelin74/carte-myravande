@@ -581,6 +581,11 @@ def main():
     img = read_bgr(args.image)
     log = {'image': os.path.basename(args.image), 'nom': args.nom, 'date': args.date, 'taille': list(img.shape[1::-1])}
     h, nwin, ntot = estimate_hex_height(img)
+    try:
+        from nettoyage import retirer_personnages
+        img = retirer_personnages(img, h)       # les personnages bougent tous les jours : on les efface de la capture
+    except Exception:
+        pass
     ui = ui_mask(img)
     meilleur = None
     # l'estimation de la taille des hexagones peut être un sous-multiple de la vraie taille (capture très zoomée) :

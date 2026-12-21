@@ -124,6 +124,7 @@ COUL_TERRAIN = {'#1976D2': 1, '#5D4037': 0, '#E8D18A': 7, '#8BC34A': 3, '#B3E5FC
                 '#9E9E9E': 4, '#F4F6F8': 5, '#000000': 9}
 ICONE_COUL = {'#455A64': 'bivouac', '#4A4541': 'caverne', '#8A837C': 'portail_bronze'}
 ICONES_SALLES_CAMPS = ('camp_entrainement', 'salle_golem', 'salle_troll')
+COFFRES_NIVEAU = ('coffre_niv1', 'coffre_niv2', 'coffre_niv3')
 VOIS = ((1, 1), (1, -1), (-1, 1), (-1, -1), (0, 2), (0, -2))
 
 
@@ -241,6 +242,8 @@ def integrer(j, svg, src_idx, date, prot_terrain=frozenset(), prot_icone=frozens
         nouv[p] = 'coffre_ouvert'
     for p, typ in nouv.items():
         ex = ic.get(p)
+        if typ == 'coffre' and ex is not None and ex[2] in COFFRES_NIVEAU:
+            continue                    # le niveau du coffre, donné à la main, est conservé
         if p in prot_icone:
             continue
         if ex is None or len(ex) < 4 or bat(ex[3]):
@@ -249,7 +252,7 @@ def integrer(j, svg, src_idx, date, prot_terrain=frozenset(), prot_icone=frozens
     for p in list(ic):
         if p in vus and p not in nouv and p not in prot_icone:
             e = ic[p]
-            if bat(e[3] if len(e) > 3 else 0) and e[2] in ('bivouac', 'caverne', 'tunnel', 'portail_bronze', 'coffre', 'coffre_scelle', 'coffre_ouvert'):
+            if bat(e[3] if len(e) > 3 else 0) and e[2] in ('bivouac', 'caverne', 'tunnel', 'portail_bronze', 'coffre', 'coffre_scelle', 'coffre_ouvert') + COFFRES_NIVEAU:
                 del ic[p]
     j['icones'] = sorted(ic.values())
     # --- liens

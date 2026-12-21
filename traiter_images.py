@@ -205,7 +205,7 @@ def appliquer_manuels():
     return True
 
 
-ICONES_OK = ('bivouac', 'caverne', 'coffre', 'coffre_scelle', 'coffre_ouvert', 'tunnel', 'camp_entrainement', 'salle_golem', 'salle_troll', 'portail_bronze')
+ICONES_OK = ('bivouac', 'caverne', 'coffre', 'coffre_niv1', 'coffre_niv2', 'coffre_niv3', 'coffre_scelle', 'coffre_ouvert', 'tunnel', 'camp_entrainement', 'salle_golem', 'salle_troll', 'portail_bronze')
 
 
 def appliquer_icones_manuelles():
@@ -219,7 +219,7 @@ def appliquer_icones_manuelles():
         ligne = ligne.strip()
         if not ligne or ligne.startswith('#'):
             continue
-        m = re.match(r'^(-?\d+)\s*;\s*(-?\d+)\s*=\s*([A-Za-z_ ]+)$', ligne)
+        m = re.match(r'^(-?\d+)\s*;\s*(-?\d+)\s*=\s*([A-Za-z0-9_ ]+)$', ligne)
         v = m and m.group(3).strip().lower().replace(' ', '_')
         if not m or (v not in ICONES_OK and v != 'aucune'):
             print('Ligne ignorée dans icones-manuelles.txt (format « x;y = %s » ou « aucune ») : %s' % (' / '.join(ICONES_OK), ligne))
@@ -408,14 +408,40 @@ def traiter_svg(f, nom, date, est):
     return True
 
 
+def nettoyer_mosaique():
+    """Une seule fois : efface les personnages (points bleus/rouges, contours jaunes) de la mosaïque des captures déjà fusionnées."""
+    pj = os.path.join(DEPOT, 'carte.json')
+    j = json.load(open(pj, encoding='utf-8'))
+    if j.get('mosaique_nettoyee'):
+        return False
+    try:
+        import cv2
+        import maj_carte
+        from nettoyage import retirer_personnages
+        chemin = os.path.join(DEPOT, 'mosaique.png')
+        im = cv2.imread(chemin, cv2.IMREAD_UNCHANGED)
+        h = maj_carte.Depot(DEPOT).h_ref
+        cv2.imwrite(chemin, retirer_personnages(im, h))
+    except Exception as e:
+        print('Nettoyage de la mosaïque impossible :', e)
+        return False
+    j = json.load(open(pj, encoding='utf-8'))
+    j['mosaique_nettoyee'] = True
+    json.dump(j, open(pj, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('Mosaïque nettoyée : personnages effacés des captures.')
+    return True
+
+
 def main():
     os.makedirs(ARCH, exist_ok=True); os.makedirs(REFU, exist_ok=True)
+    nettoye = nettoyer_mosaique()
     zones = appliquer_zones()
     zones = appliquer_notes() or zones
     zones = appliquer_grottes() or zones
     zones = appliquer_noms_terrains() or zones
     zones = appliquer_territoires() or zones
     zones = appliquer_liens_manuels() or zones
+    zones = nettoye or zones
     imgs = sorted(f for f in os.listdir(NOUV) if f.lower().endswith(EXT) or est_svg(f))
     if not imgs:
         zones = appliquer_manuels() or zones
@@ -469,7 +495,7 @@ def main():
     shutil.rmtree(os.path.join(ICI, '.sauvegarde_carte'), ignore_errors=True)
     man = appliquer_manuels()
     man = appliquer_icones_manuelles() or man
-    if ok or zones or man:
+    if ok or zones or man or nettoye:
         construire_site()
         print('Page mise à jour (%d capture(s) intégrée(s)).' % ok)
     return 0

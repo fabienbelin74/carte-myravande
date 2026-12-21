@@ -6,7 +6,7 @@ import json, os, re, sys, datetime, unicodedata
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 NOUV = os.path.join(ICI, 'captures', 'nouvelles')
-ICONES = ('bivouac', 'caverne', 'coffre', 'coffre_scelle', 'coffre_ouvert', 'tunnel', 'camp_entrainement', 'salle_golem', 'salle_troll', 'portail_bronze', 'aucune')
+ICONES = ('bivouac', 'caverne', 'coffre', 'coffre_niv1', 'coffre_niv2', 'coffre_niv3', 'coffre_scelle', 'coffre_ouvert', 'tunnel', 'camp_entrainement', 'salle_golem', 'salle_troll', 'portail_bronze', 'aucune')
 
 
 def norm(s):
