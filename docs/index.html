@@ -91,7 +91,7 @@
   <h2>Modifier la case <span id="ecase"></span></h2>
   <p class="muted">Laissez « inchangé » pour ce que vous ne voulez pas modifier. À l'envoi, GitHub s'ouvre avec la demande déjà remplie : cliquez sur « Submit new issue ». La carte se met à jour en une minute environ (réservé aux membres du groupe).</p>
   <label>Terrain <select id="eterr"></select></label>
-  <label>Icône <select id="eico"><option value="">(inchangée)</option><option value="aucune">Aucune icône</option><option value="bivouac">Bivouac</option><option value="caverne">Entrée de caverne</option><option value="coffre">Coffre</option><option value="coffre_scelle">Coffre scellé</option><option value="coffre_ouvert">Coffre ouvert</option><option value="tunnel">Entrée de tunnel</option><option value="camp_entrainement">Camp d'entraînement</option><option value="salle_golem">Salle de sport de Golem</option><option value="salle_troll">Salle de sport de Troll</option><option value="portail_bronze">Portail de bronze</option></select></label>
+  <label>Icône <select id="eico"><option value="">(inchangée)</option><option value="aucune">Aucune icône</option><option value="bivouac">Bivouac</option><option value="caverne">Entrée de caverne</option><option value="coffre">Coffre (niveau inconnu)</option><option value="coffre_niv1">Coffre niveau 1</option><option value="coffre_niv2">Coffre niveau 2</option><option value="coffre_niv3">Coffre niveau 3</option><option value="coffre_scelle">Coffre scellé</option><option value="coffre_ouvert">Coffre ouvert</option><option value="tunnel">Entrée de tunnel</option><option value="camp_entrainement">Camp d'entraînement</option><option value="salle_golem">Salle de sport de Golem</option><option value="salle_troll">Salle de sport de Troll</option><option value="portail_bronze">Portail de bronze</option></select></label>
   <h3>Ajouter une note (facultatif)</h3>
   <label>Objet <input id="eobj" type="text" placeholder="ex. Clé, parchemin, contenu du coffre"></label>
   <label>Utilité <input id="eutil" type="text"></label>
@@ -114,7 +114,7 @@ const tip = document.getElementById('tip'), info = document.getElementById('info
 let D = null, L = null, img = null, imgOk = false;
 let mode = 'cells', showChg = false, showLnk = true, showIco = true, showTer = true, showPer = true, showNoms = true, txtMode = 'num';
 const REPO = 'https://github.com/fabienbelin74/carte-myravande';
-const ICO_NOM = { bivouac: 'Bivouac', caverne: 'Entrée de caverne', coffre: 'Coffre', coffre_scelle: 'Coffre scellé', coffre_ouvert: 'Coffre ouvert', tunnel: 'Entrée de tunnel', camp_entrainement: 'Camp d\'entraînement', salle_golem: 'Salle de sport de Golem', salle_troll: 'Salle de sport de Troll', portail_bronze: 'Portail de bronze' };
+const ICO_NOM = { bivouac: 'Bivouac', caverne: 'Entrée de caverne', coffre: 'Coffre (niveau inconnu)', coffre_niv1: 'Coffre niveau 1', coffre_niv2: 'Coffre niveau 2', coffre_niv3: 'Coffre niveau 3', coffre_scelle: 'Coffre scellé', coffre_ouvert: 'Coffre ouvert', tunnel: 'Entrée de tunnel', camp_entrainement: 'Camp d\'entraînement', salle_golem: 'Salle de sport de Golem', salle_troll: 'Salle de sport de Troll', portail_bronze: 'Portail de bronze' };
 const iconMap = new Map();
 let view = { k: 1, tx: 0, ty: 0 };
 let hover = null, pinned = null, dpr = 1;
@@ -222,7 +222,7 @@ function drawIcon(type, cx, cy, u) {
     ctx.fillStyle = '#a8672a'; ctx.fill(); ctx.strokeStyle = '#5a3412'; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cx, cy - u * 0.6); ctx.lineTo(cx, cy + u * 0.7); ctx.stroke();
   } else {
-    const purple = type !== 'coffre', body = purple ? '#4a3566' : '#a8672a', edge = purple ? '#241838' : '#5a3412';
+    const niv = /^coffre_niv(\d)$/.exec(type), purple = type === 'coffre_scelle' || type === 'coffre_ouvert', body = purple ? '#4a3566' : '#a8672a', edge = purple ? '#241838' : '#5a3412';
     const w = u * 1.5, h = u * 0.95, x = cx - w / 2, y = cy - h / 2 + u * 0.15;
     if (type === 'coffre_ouvert') {
       rrect(x, y + h * 0.1, w, h * 0.9, u * 0.12); ctx.fillStyle = body; ctx.fill(); ctx.strokeStyle = edge; ctx.stroke();
@@ -232,6 +232,10 @@ function drawIcon(type, cx, cy, u) {
       rrect(x, y, w, h, u * 0.18); ctx.fillStyle = body; ctx.fill(); ctx.strokeStyle = edge; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(x, y + h * 0.38); ctx.lineTo(x + w, y + h * 0.38); ctx.stroke();
       ctx.beginPath(); ctx.arc(cx, y + h * 0.38, u * 0.17, 0, 6.2832); ctx.fillStyle = '#ffd24a'; ctx.fill(); ctx.lineWidth = lw * 0.6; ctx.stroke();
+      if (niv) {
+        ctx.font = '700 ' + (u * 0.95) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = lw * 1.6; ctx.strokeStyle = '#2b1606'; ctx.strokeText(niv[1], cx, y + h * 0.72); ctx.fillStyle = '#fff'; ctx.fillText(niv[1], cx, y + h * 0.72);
+      }
       if (type === 'coffre_scelle') { ctx.lineWidth = lw * 1.1; ctx.strokeStyle = '#ffd24a'; ctx.beginPath(); ctx.moveTo(cx - w * 0.28, y); ctx.lineTo(cx - w * 0.28, y + h); ctx.moveTo(cx + w * 0.28, y); ctx.lineTo(cx + w * 0.28, y + h); ctx.stroke(); }
     }
   }
