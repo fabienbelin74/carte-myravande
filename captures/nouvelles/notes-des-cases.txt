@@ -25,3 +25,5 @@
 8;0 | Professeur Bidule | Objet de collection |  |  | AurA | 13/12
 
 -48;4 | Objet de collection: Big Boum |  |  |  | AurA | 21/12
+
+-6;-20 | Objet Collection: Patty Pogo |  |  |  | AurA | 22/12
