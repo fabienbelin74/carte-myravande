@@ -34,3 +34,4 @@
 8;0 = coffre_scelle
 -17;39 = coffre_niv1
 -3;-15 = coffre_niv2
+-6;-28 = coffre_niv3
