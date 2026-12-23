@@ -1,3 +1,2 @@
-Mosaïque nettoyée : personnages effacés des captures.
-OK      2026-12-21__AurA_-07h57.txt (AurA_-07h57, 2026-12-21) : 14 nouvelles cases, 4135 confirmées, 0 modifiées, 34 personnages
+OK      2026-12-23__AurA_-08h17.txt (AurA_-08h17, 2026-12-23) : 0 nouvelles cases, 4150 confirmées, 0 modifiées, 35 personnages
 Page mise à jour (1 capture(s) intégrée(s)).
