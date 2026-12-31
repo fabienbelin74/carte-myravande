@@ -9,3 +9,4 @@ Caverne Golem Forever | 17;11 | grotte-golem.png | Coffre ouvert en bas ; point 
 Carrefour Mystique | -17;33 | carrefour-mystique.png | 4 échelles, 2 trous, bivouac au centre (0;0) | -2;6 | -2;-6@326.5,182/66.75
 Carrefour Mystique | 5;27 | carrefour-mystique.png | Deuxième entrée | 2;6 | -2;-6@326.5,182/66.75
 Grotte du dromadaire (carte de Kakita) | -17;-3 | grotte-dromadaire.png | Entrée d'après le tableau des notes (coffre dans la caverne du dromadaire), à confirmer ; coffre en bas
+Grotte du Dromadaire Psychotique | -17;-3 | grotte-du-dromadaire-psychotique.png | Parole du druide Animus : « La pierre reconnait les âmes, pas les corps. Trois âmes, trois dalles » · ??? · coffre dans la caverne du dromadaire mystique |  | 
