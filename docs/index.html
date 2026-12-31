@@ -46,6 +46,9 @@
   #cave img { display:block; max-width:100%; max-height:70vh; margin:8px auto 0; border-radius:8px; background:#0b0b0e; }
   #cave .cclose { position:absolute; top:8px; right:8px; padding:2px 8px; }
   #cave p { margin:4px 0; font-size:13px; }
+  .gform label { display:block; margin:6px 0; font-size:12px; color:var(--muted); }
+  .gform input { width:100%; box-sizing:border-box; padding:5px 7px; border:1px solid var(--line); border-radius:6px; font:inherit; color:#111; }
+  .gform .btn { margin-top:6px; }
   #panel h2 { font-size:14px; margin:0 0 8px; }
   #panel h3 { font-size:12px; margin:14px 0 6px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
   #panel table { border-collapse:collapse; width:100%; }
@@ -480,13 +483,23 @@ function notesHTML() {
 function grottesHTML() {
   const L2 = D.grottes || [];
   let h = '<h2>Grottes</h2>';
-  if (!L2.length) return h + '<p class="muted">Aucune grotte.</p>';
-  h += '<table><tr><th>Grotte</th><th>Entrée</th></tr>';
-  L2.forEach((g, i) => {
-    const e = g.entree ? '<a href="#" data-go="' + g.entree[0] + ';' + g.entree[1] + '">' + g.entree[0] + ';' + g.entree[1] + '</a>' : '<span class="muted">?</span>';
-    h += '<tr><td><a href="#" data-cave="' + i + '"><b>' + esc(g.nom) + '</b></a>' + (g.commentaire ? '<br><i>' + esc(g.commentaire) + '</i>' : '') + '</td><td>' + e + '</td></tr>';
-  });
-  return h + '</table><p class="muted">Cliquez sur le nom pour voir la grotte. Pour en ajouter une : déposez son image dans captures/nouvelles/grottes/ et ajoutez une ligne dans liste-des-grottes.txt.</p>';
+  if (!L2.length) h += '<p class="muted">Aucune grotte.</p>';
+  else {
+    h += '<table><tr><th>Grotte</th><th>Entrée</th></tr>';
+    L2.forEach((g, i) => {
+      const e = g.entree ? '<a href="#" data-go="' + g.entree[0] + ';' + g.entree[1] + '">' + g.entree[0] + ';' + g.entree[1] + '</a>' : '<span class="muted">?</span>';
+      h += '<tr><td><a href="#" data-cave="' + i + '"><b>' + esc(g.nom) + '</b></a>' + (g.commentaire ? '<br><i>' + esc(g.commentaire) + '</i>' : '') + '</td><td>' + e + '</td></tr>';
+    });
+    h += '</table><p class="muted">Cliquez sur le nom pour voir la grotte.</p>';
+  }
+  h += '<h3>Ajouter une grotte</h3><div class="gform">' +
+    '<label>Nom de la grotte<br><input id="gnom" type="text" placeholder="ex. Caverne des brumes"></label>' +
+    '<label>Case d\'entrée sur la carte<br><input id="gent" type="text" placeholder="ex. -2;2"></label>' +
+    '<label>Case d\'arrivée dans la grotte (facultatif)<br><input id="gded" type="text" placeholder="ex. 0;4"></label>' +
+    '<label>Commentaire (facultatif)<br><input id="gcom" type="text"></label>' +
+    '<button class="btn" id="gsend" type="button">Préparer l\'ajout</button>' +
+    '<p class="muted">GitHub s\'ouvre avec le formulaire rempli. <b>Glissez l\'image de la grotte dans la zone de texte</b>, puis cliquez sur « Create ». La grotte apparaît en environ 1 minute.</p></div>';
+  return h;
 }
 function caveCell(g, nx, ny) {
   const r = g.repere; if (!r) return null;
@@ -611,6 +624,16 @@ function bind() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { cave.style.display = 'none'; ed.style.display = 'none'; } });
   const openFrom = e => { const a = e.target.closest('a[data-cave]'); if (a) { e.preventDefault(); openCave(+a.dataset.cave); } };
   panel.addEventListener('click', openFrom); info.addEventListener('click', openFrom);
+  panel.addEventListener('click', e => {
+    if (!e.target.closest('#gsend')) return;
+    const v = id => (document.getElementById(id).value || '').replace(/\s+/g, ' ').trim();
+    const ent = v('gent').match(/^(-?\d+)\s*;\s*(-?\d+)$/);
+    if (!v('gnom')) { alert('Indiquez le nom de la grotte.'); return; }
+    if (!ent || (+ent[1] + +ent[2]) % 2) { alert('Case d\'entrée invalide : écrivez par exemple -2;2 (x + y doit être pair).'); return; }
+    const L = ['grotte: ' + v('gnom'), 'entree: ' + ent[1] + ';' + ent[2], 'dedans: ' + v('gded'), 'commentaire: ' + v('gcom')];
+    L.push('', 'Glissez l\'image de la grotte ici, sous cette ligne, puis cliquez sur Create :', '');
+    window.open(REPO + '/issues/new?title=' + encodeURIComponent('[Carte] grotte ' + v('gnom')) + '&body=' + encodeURIComponent(L.join('\n')), '_blank', 'noopener');
+  });
   panel.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (a) { e.preventDefault(); goTo(a.dataset.go); } });
   document.getElementById('go').addEventListener('submit', e => { e.preventDefault(); goTo(document.getElementById('q').value); });
 }
