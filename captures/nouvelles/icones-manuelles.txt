@@ -39,3 +39,4 @@
 -2;2 = caverne
 -47;-37 = coffre_niv2
 25;-39 = coffre_niv3
+17;19 = coffre_niv2
